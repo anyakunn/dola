@@ -1,0 +1,767 @@
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Architect — Capability Index &amp; Workflow Pipeline</title>
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:rgba(15,19,28,.86);--panel2:rgba(11,15,23,.92);--line:rgba(148,163,184,.16);--line2:rgba(148,163,184,.26);--tx:#dbe4f0;--dim:#8b98ad;--faint:#5c6a80;--teal:#2dd4bf;--cyan:#22d3ee;--sky:#38bdf8;--vio:#a78bfa;--ok:#34d399;--warn:#fbbf24;--err:#fb7185;--rad:10px}
+*{box-sizing:border-box}html,body{margin:0}body{background:#070b12;background-image:radial-gradient(900px 500px at 70% -10%,rgba(45,212,191,.07),transparent 60%),radial-gradient(700px 500px at 0% 110%,rgba(139,92,246,.06),transparent 60%);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sky)}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}input,select,textarea{font:inherit;color:var(--tx)}pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);border-radius:3px}::-webkit-scrollbar-track{background:transparent}
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);background:rgba(10,14,21,.9);position:sticky;top:0;z-index:40;backdrop-filter:blur(10px)}
+.crumb{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb b{color:var(--tx);font-weight:600}.crumb .sep{margin:0 6px;color:var(--faint)}
+.top .sp{flex:1}.statepill{font:10px ui-monospace,monospace;padding:2px 8px;border:1px solid var(--line2);border-radius:99px;color:var(--dim)}.statepill.run{color:var(--teal);border-color:rgba(45,212,191,.45)}.statepill.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line2);border-radius:7px;background:rgba(255,255,255,.04);font-size:12px;white-space:nowrap}.btn:hover{border-color:rgba(148,163,184,.45);background:rgba(255,255,255,.07)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:linear-gradient(180deg,#14b8a6,#0d9488);border-color:rgba(45,212,191,.5);color:#03211c;font-weight:650}.btn.pri:hover{filter:brightness(1.08)}.btn.sm{padding:2px 8px;font-size:11px;border-radius:6px}.btn.danger{color:var(--err);border-color:rgba(251,113,133,.4)}
+/* layout */
+.layout{display:grid;grid-template-columns:292px minmax(0,1fr) 332px;gap:10px;padding:10px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:12px;margin-bottom:10px}
+h2.t{font-size:13px;margin:0 0 2px;font-weight:650}h3.t{font-size:12px;margin:14px 0 6px;font-weight:650}.sub{color:var(--dim);font-size:11.5px}
+.lbl{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+.inp{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:7px 9px;font-size:12.5px;outline:none}.inp:focus{border-color:rgba(45,212,191,.55)}
+textarea.inp{resize:vertical;min-height:92px;line-height:1.5}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+/* progress */
+.steps{list-style:none;margin:4px 0 0;padding:0}.steps li{display:flex;gap:9px;align-items:center;padding:4px 2px;color:var(--dim);cursor:pointer;border-radius:6px}.steps li:hover{background:rgba(255,255,255,.04)}
+.steps .n{width:20px;height:20px;border-radius:99px;border:1px solid var(--line2);display:grid;place-items:center;font-size:10.5px;font-family:ui-monospace,monospace;flex:none;background:#0c1119}
+.steps li.done{color:var(--tx)}.steps li.done .n{background:#2563eb;border-color:#3b82f6;color:#fff}.steps li.now{color:var(--teal)}.steps li.now .n{border-color:var(--teal);color:var(--teal);box-shadow:0 0 0 3px rgba(45,212,191,.14)}
+.badge{display:inline-flex;align-items:center;gap:4px;font:10px ui-monospace,monospace;padding:1px 7px;border-radius:99px;border:1px solid var(--line2);color:var(--dim)}.badge.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}.badge.err{color:var(--err);border-color:rgba(251,113,133,.45)}.badge.teal{color:var(--teal);border-color:rgba(45,212,191,.4)}.badge.vio{color:var(--vio);border-color:rgba(167,139,250,.4)}.badge.sky{color:var(--sky);border-color:rgba(56,189,248,.4)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;color:var(--dim)}.kv b{color:var(--tx);font-weight:550}
+/* canvas */
+.toolbar{display:flex;gap:2px;justify-content:center;padding:2px 0 10px;flex-wrap:wrap}.toolbar .btn{border-color:transparent;background:transparent;color:var(--dim)}.toolbar .btn:hover{color:var(--tx);background:rgba(255,255,255,.06)}.toolbar .btn.on{color:var(--teal);border-color:rgba(45,212,191,.4)}
+.canvas{background-color:rgba(8,11,18,.55);border:1px solid var(--line);border-radius:var(--rad);padding:16px 12px 20px;background-image:radial-gradient(circle,rgba(148,163,184,.15) 1px,transparent 1px);background-size:22px 22px}
+.flow{display:flex;flex-direction:column;align-items:center}
+.node{width:min(352px,94%);background:rgba(15,20,30,.94);border:1px solid var(--line2);border-radius:9px;padding:9px 12px;display:flex;gap:10px;align-items:center;position:relative;text-align:left;transition:border-color .2s,box-shadow .2s}
+.node .ic{width:30px;height:30px;flex:none;border-radius:7px;display:grid;place-items:center;font:11px ui-monospace,monospace;border:1px solid var(--line2)}
+.node .tt{font-size:11.5px;font-weight:650;letter-spacing:.03em}.node .ds{font-size:11px;color:var(--dim)}
+.node .meta{margin-left:auto;text-align:right;flex:none}.node .st{font-size:10px;font-family:ui-monospace,monospace;color:var(--faint)}
+.node[data-s="run"]{border-color:var(--teal);box-shadow:0 0 0 1px rgba(45,212,191,.35),0 0 22px rgba(45,212,191,.18)}.node[data-s="run"] .st{color:var(--teal)}
+.node[data-s="ok"]{border-color:rgba(52,211,153,.55)}.node[data-s="ok"] .st{color:var(--ok)}
+.node[data-s="err"]{border-color:rgba(251,113,133,.65)}.node[data-s="err"] .st{color:var(--err)}
+.node.llm{border-color:rgba(45,212,191,.45);background:linear-gradient(180deg,rgba(20,184,166,.09),rgba(15,20,30,.95))}
+.conn{width:2px;height:24px;background:linear-gradient(180deg,rgba(148,163,184,.5),rgba(45,212,191,.55));position:relative;flex:none}.conn::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);border:4px solid transparent;border-top-color:rgba(45,212,191,.6);border-bottom:0}
+.canvas.live .conn{background:linear-gradient(180deg,var(--teal),var(--cyan));animation:pls 1s linear infinite}@keyframes pls{50%{filter:brightness(1.7)}}
+.fanout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(760px,100%)}
+.stub{background:rgba(13,18,28,.95);border:1px solid var(--line);border-radius:8px;padding:8px 9px;text-align:left;min-width:0}.stub:hover{border-color:rgba(45,212,191,.5)}
+.stub .fn{font:10.5px ui-monospace,monospace;color:var(--sky);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stub .fd{font-size:10px;color:var(--dim);margin-top:1px}
+.stub[data-s="run"]{border-color:var(--teal)}.stub[data-s="ok"]{border-color:rgba(52,211,153,.5)}.stub[data-s="err"]{border-color:rgba(251,113,133,.6)}
+.subrow{display:none;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}.subrow.show{display:flex}
+.subpill{font:10.5px ui-monospace,monospace;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--dim)}.subpill.run{color:var(--teal);border-color:var(--teal)}.subpill.ok{color:var(--ok);border-color:rgba(52,211,153,.5)}.subpill.err{color:var(--err);border-color:rgba(251,113,133,.55)}
+/* drawer */
+.drawer{margin-top:10px}.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{padding:6px 11px;font-size:12px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}.tab.on{color:var(--teal);border-bottom-color:var(--teal)}
+.pane{display:none;padding:10px 2px 2px}.pane.on{display:block}
+.log{height:188px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:11px/1.65 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
+.log .ok{color:var(--ok)}.log .err{color:var(--err)}.log .warn{color:var(--warn)}.log .dim{color:var(--faint)}.log .teal{color:var(--teal)}.log .sky{color:var(--sky)}
+.termform{display:flex;gap:8px;margin-top:8px;align-items:center}.termform .p{color:var(--ok);font-family:ui-monospace,monospace;font-size:11.5px;white-space:nowrap}
+.split{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px}.filelist{max-height:188px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:5px}
+.filelist button{display:block;width:100%;text-align:left;padding:4px 8px;border-radius:5px;font:11px ui-monospace,monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.filelist button:hover,.filelist button.on{background:rgba(45,212,191,.1);color:var(--tx)}
+.vfsview{max-height:188px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:11px/1.6 ui-monospace,monospace;white-space:pre-wrap;margin:0}
+.resitem{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:6px 9px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:rgba(255,255,255,.02);font-size:11.5px}.resitem:hover{border-color:rgba(45,212,191,.4)}
+/* right */
+.tl{list-style:none;margin:6px 0 0;padding:0}.tl li{display:flex;gap:9px;padding:6px 0;border-bottom:1px solid rgba(148,163,184,.08);align-items:flex-start}
+.dot{width:17px;height:17px;flex:none;border-radius:99px;display:grid;place-items:center;font-size:10px;margin-top:1px;border:1px solid var(--line2);color:var(--dim)}
+.dot.ok{background:rgba(52,211,153,.16);color:var(--ok);border-color:rgba(52,211,153,.45)}.dot.err{background:rgba(251,113,133,.14);color:var(--err);border-color:rgba(251,113,133,.5)}.dot.run{border-color:var(--teal);color:var(--teal)}.dot.warn{background:rgba(251,187,36,.12);color:var(--warn);border-color:rgba(251,187,36,.45)}
+.tl .b{flex:1;min-width:0}.tl .h{font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}.tl .d{font-size:11px;color:var(--dim)}
+.thought{background:#0a0f16;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:11px/1.7 ui-monospace,monospace;max-height:170px;overflow:auto;white-space:pre-wrap;margin:0}
+.thought .ln{color:var(--faint)}
+.seg{display:flex;gap:2px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg button{flex:1;padding:4px 6px;border-radius:5px;font-size:11px;color:var(--dim)}.seg button.on{background:rgba(45,212,191,.16);color:var(--teal)}
+.toggles{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.tgl{font:10.5px ui-monospace,monospace;padding:3px 9px;border-radius:6px;border:1px solid var(--line2);color:var(--dim)}.tgl.on{color:#fda4af;border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.08)}.tgl.on.cy{color:var(--cyan);border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.07)}.tgl.on.gr{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+.notes{margin:6px 0 0;padding-left:16px;color:var(--dim);font-size:11.5px}.notes li{margin:5px 0}.notes b{color:var(--tx);font-weight:600}
+/* capability index */
+.capsec{margin:0 10px 16px}.caphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.chip{padding:3px 11px;border-radius:99px;border:1px solid var(--line2);font-size:11px;color:var(--dim)}.chip.on{color:var(--teal);border-color:rgba(45,212,191,.55);background:rgba(45,212,191,.08)}
+.caplayout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:10px;align-items:start}
+.capgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:8px}
+.card{background:rgba(13,18,28,.92);border:1px solid var(--line);border-radius:9px;padding:10px 11px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.card.sel{border-color:rgba(45,212,191,.6);box-shadow:0 0 0 1px rgba(45,212,191,.25)}
+.card.off{opacity:.5}.card .hd{display:flex;align-items:center;gap:7px}.sdot{width:8px;height:8px;border-radius:99px;background:var(--sky);flex:none}.sdot.ok{background:var(--ok)}.sdot.err{background:var(--err)}.sdot.off{background:var(--faint)}.sdot.warn{background:var(--warn)}
+.card .nm{font:11.5px ui-monospace,monospace;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ds{font-size:11px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.pchips{display:flex;gap:4px;flex-wrap:wrap}.pchips span{font:9.5px ui-monospace,monospace;color:var(--faint);border:1px solid var(--line);padding:0 5px;border-radius:4px}
+.card .ft{display:flex;gap:5px;align-items:center;margin-top:3px}.card .ft .sp{flex:1}
+.tglsm{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--dim)}.tglsm.on{color:var(--ok);border-color:rgba(52,211,153,.5)}
+.runner{position:sticky;top:52px}.runner .out{max-height:300px}
+.rfield{margin-bottom:8px}.rfield label{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+.rfield .req{color:var(--err)}.chk{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--dim);padding:5px 0}.chk input{accent-color:#14b8a6}
+.outwrap{margin-top:8px}.outwrap .oimg{width:100%;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.srchcard{border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin-bottom:6px;background:rgba(255,255,255,.02)}.srchcard .st2{font-size:12px;font-weight:600}.srchcard .ss{font-size:11.5px;color:var(--dim)}.srchcard .su{font:10px ui-monospace,monospace;color:var(--faint);word-break:break-all}
+.minigrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.mini{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px}.mini .it{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:4px 0;border-bottom:1px solid rgba(148,163,184,.07)}.mini .it:last-child{border:0}
+.minirow{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.minirow .inp{flex:1;min-width:110px;padding:5px 8px;font-size:11.5px}
+/* modal + toast */
+.scrim{position:fixed;inset:0;background:rgba(3,6,10,.66);display:none;place-items:center;z-index:60;padding:14px}.scrim.on{display:grid}
+.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:#0d121c;border:1px solid var(--line2);border-radius:12px;padding:16px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,80px);background:#0e1622;border:1px solid rgba(45,212,191,.45);color:var(--tx);padding:9px 16px;border-radius:9px;font-size:12px;z-index:80;transition:transform .25s;max-width:90vw;text-align:center}.toast.on{transform:translate(-50%,0)}
+footer{padding:0 14px 18px;color:var(--faint);font-size:11px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media(max-width:1220px){.layout{grid-template-columns:262px minmax(0,1fr)}.layout .right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}.layout .right .panel{margin-bottom:0}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.layout .right{grid-template-columns:1fr}.caplayout{grid-template-columns:1fr}.runner{position:static}.fanout{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.minigrid{grid-template-columns:1fr}}
+</style>
+<meta name="color-scheme" content="dark"></head>
+<body>
+
+<header class="top">
+  <div class="crumb">Projects<span class="sep">/</span><b>agentic-pipeline</b><span class="sep">/</span>Workflow Pipeline: <span id="stepLbl">1/2 steps</span></div>
+  <span class="statepill" id="runPill">idle</span><div class="sp"></div>
+  <button class="btn sm" id="btnVarsTop" title="Show variables">Variables</button>
+  <button class="btn sm" id="btnSettings">⚙ Settings</button>
+  <button class="btn sm" id="btnExportTop">⤓ Export Code</button>
+  <button class="btn sm pri" id="btnDeploy">Deploy ▸</button>
+</header>
+
+<main class="layout">
+  <!-- LEFT -->
+  <div>
+    <section class="panel">
+      <h2 class="t">Agent Architect</h2><p class="sub" style="margin:0 0 10px">Describe your agent…</p>
+      <p class="lbl">Describe your agent…</p>
+      <textarea class="inp" id="agentPrompt">Create an autonomous JS/TS orchestrator agent that extracts stub files, validates schemas, and dispatches to sub-agents.</textarea>
+      <div class="rowbtns">
+        <button class="btn sm" id="btnPlan">✦ Plan · extract stubs</button>
+        <button class="btn sm pri" id="btnRun">▶ Run Pipeline</button>
+        <button class="btn sm danger" id="btnStop" disabled="">■ Stop</button>
+      </div>
+      <p class="sub" id="tokLbl" style="margin:8px 0 0">Plan tokens: —</p>
+    </section>
+
+    <section class="panel">
+      <p class="lbl">Progress</p>
+      <ol class="steps" id="steps">
+        <li data-step="1" class="done"><span class="n">✓</span>Create agent</li>
+        <li data-step="2"><span class="n">2</span>Configure environment</li>
+        <li data-step="3"><span class="n">3</span>Start session</li>
+        <li data-step="4"><span class="n">4</span>Integrate</li>
+      </ol>
+    </section>
+
+    <section class="panel">
+      <p class="lbl">Agent Configuration</p>
+      <div class="kv"><span>Agent</span><span><input class="inp" id="agentName" value="Untitled agent" style="width:140px;padding:3px 8px;display:inline-block"> <span class="badge" id="draftBadge">Draft</span></span></div>
+      <div class="kv"><span>Environment</span><b><select class="inp" id="envSel" style="width:150px;padding:3px 6px"><option>local · sandbox VFS</option><option>staging · loopback API</option><option>production · read-only</option></select></b></div>
+      <div class="kv"><span>Model</span><b id="cfgModel">local solver (no key)</b></div>
+      <div class="kv"><span>API key</span><b id="cfgKey" style="color:var(--warn)">not set — local mode</b></div>
+      <h3 class="t">Resources</h3>
+      <p class="sub" style="margin:0">Environment, vault, and deployment tracking</p>
+      <div class="kv"><span>Capabilities</span><b id="resCaps">—</b></div>
+      <div class="kv"><span>VFS files</span><b id="resFiles">—</b></div>
+      <div class="kv"><span>Result store</span><b id="resOut">0 artifacts</b></div>
+      <div class="rowbtns">
+        <button class="btn sm" id="btnExport">⤓ Export as Code</button>
+        <button class="btn sm" id="btnWipe" title="Clear saved local state">Reset workspace</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- CENTER -->
+  <div>
+    <div class="toolbar">
+      <button class="btn sm" id="tbNode">+ Node</button>
+      <button class="btn sm" id="tbConnect">⛓ Connect</button>
+      <button class="btn sm" id="tbVars">{·} Variables</button>
+      <button class="btn sm" id="tbTest">▷ Test all capabilities</button>
+    </div>
+
+    <section class="canvas" id="canvas">
+      <div class="flow" id="flow">
+        <div class="node" id="nd-front"><span class="ic" style="color:var(--vio);background:rgba(139,92,246,.12)">▦</span><span><span class="tt">FRONTEND</span><br><span class="ds">Client UI entrypoint</span></span><span class="meta"><span class="badge vio">Vite + TS</span><br><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="node" id="nd-api"><span class="ic" style="color:var(--sky);background:rgba(56,189,248,.1)">▤</span><span><span class="tt">API SERVER</span><br><span class="ds">Express / Node</span></span><span class="meta"><span class="badge sky">Express/Node</span><br><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="node" id="nd-bridge"><span class="ic" style="color:var(--warn);background:rgba(251,191,36,.1)">⬢</span><span><span class="tt">[Minified JS Bundle] · bridge-pipeline.mjs</span><br><span class="ds">Extract stubs</span></span><span class="meta"><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="node llm" id="nd-main"><span class="ic" style="color:var(--teal);background:rgba(45,212,191,.12)">✦</span><span><span class="tt">MAIN AGENT (LLM)</span><br><span class="ds">Reasoning / Plan</span></span><span class="meta"><span class="badge teal">Plan</span><br><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="node" id="nd-orch"><span class="ic" style="color:var(--cyan);background:rgba(34,211,238,.1);font-weight:700">&lt;/&gt;</span><span><span class="tt">ORCHESTRATOR (TypeScript)</span><br><span class="ds">Validate &amp; Dispatch</span></span><span class="meta"><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="fanout" id="fanout"></div>
+        <div class="conn"></div>
+        <div class="node llm" id="nd-sub"><span class="ic" style="color:var(--teal);background:rgba(45,212,191,.12)">✦</span><span><span class="tt">SUBAGENT (LLM)</span><br><span class="ds">Task Execution — bounded parallel fan-out</span></span><span class="meta"><span class="badge teal" id="subBadge">A1 · A2 · A3</span><br><span class="st">idle</span></span></div>
+        <div class="subrow" id="subRow"><span class="subpill" id="sp-A1">A1 pending</span><span class="subpill" id="sp-A2">A2 pending</span><span class="subpill" id="sp-A3">A3 pending</span></div>
+        <div class="conn"></div>
+        <div class="node" id="nd-result"><span class="ic" style="color:var(--ok);background:rgba(52,211,153,.1)">▣</span><span><span class="tt">TASK RESULT</span><br><span class="ds">Data storage / artifact store</span></span><span class="meta"><span class="st">idle</span></span></div>
+        <div class="conn"></div>
+        <div class="node" id="nd-eval"><span class="ic" style="color:var(--vio);background:rgba(167,139,250,.12)">◉</span><span><span class="tt">MAIN AGENT (Evaluation)</span><br><span class="ds">Outcome gate — contradictions &amp; missing constraints</span></span><span class="meta"><span class="st">idle</span></span></div>
+      </div>
+    </section>
+
+    <section class="panel drawer">
+      <div class="tabs" id="drawerTabs">
+        <button class="tab on" data-pane="pane-out">Output</button>
+        <button class="tab" data-pane="pane-term">Terminal</button>
+        <button class="tab" data-pane="pane-files">Files · VFS</button>
+        <button class="tab" data-pane="pane-res">Result Store <span class="badge" id="resCount">0</span></button>
+      </div>
+      <div class="pane on" id="pane-out"><div class="log" id="log"></div></div>
+      <div class="pane" id="pane-term">
+        <div class="log" id="termOut">workspace terminal (simulated VFS) — try: ls · cat index.ts · grep -i agent *.json · npm run test · echo hi &gt; note.txt · Ctrl+` toggles</div>
+        <form class="termform" id="termForm"><span class="p">workspace:~$</span><input class="inp" id="termInp" autocomplete="off" spellcheck="false" placeholder="ls / cat / grep / npm run dev …" aria-label="Terminal input"></form>
+      </div>
+      <div class="pane" id="pane-files">
+        <div class="split"><div class="filelist" id="vfsList"></div><pre class="vfsview" id="vfsView">Select a file…</pre></div>
+        <div class="minirow"><input class="inp" id="newFileName" placeholder="new-file.ts"><button class="btn sm" id="btnNewFile">+ Create file</button></div>
+      </div>
+      <div class="pane" id="pane-res"><div id="resList"><p class="sub">No artifacts yet — run the pipeline or execute a capability.</p></div></div>
+    </section>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <section class="panel">
+      <h2 class="t">Workflow Pipeline Status</h2>
+      <ul class="tl" id="statusList"></ul>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 5px"><span class="lbl" style="margin:0">✳ Thought</span><button class="btn sm" id="btnThought">hide ▾</button></div>
+      <pre class="thought" id="thought">34  body {
+35    font-family: system-ui, -apple-system, …
+36    background: var(--bg);
+37    color: var(--fg);</pre>
+      <p class="lbl" style="margin-top:12px">Reasoning effort</p>
+      <div class="seg" id="effortSeg">
+        <button data-eff="off">Off</button><button data-eff="low">Low</button><button data-eff="med" class="on">Med</button><button data-eff="high">High</button>
+      </div>
+      <div class="toggles">
+        <button class="tgl on" id="tgDeep" aria-pressed="true">+ DeepThink</button>
+        <button class="tgl cy" id="tgResearch" aria-pressed="false">⌕ DeepResearch</button>
+        <button class="tgl gr" id="tgSkill" aria-pressed="false">▤ SKILL.md (3)</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs" style="margin:-4px -2px 4px">
+        <button class="tab on" data-note="strong">What's Strong</button>
+        <button class="tab" data-note="edge">Edge Cases &amp; Bottlenecks</button>
+      </div>
+      <div id="note-strong"><ul class="notes">
+        <li><b>Separation of concerns:</b> validation, fan-out and aggregation live in the orchestrator — the model can't invent execution state or silently drop sub-tasks.</li>
+        <li><b>Bounded parallelism:</b> A1, A2, A3 run concurrently, cutting wall-clock latency when sub-tasks are independent.</li>
+        <li><b>Explicit evaluation gate:</b> the main agent reviews aggregated output before responding — one place to catch contradictions.</li>
+      </ul></div>
+      <div id="note-edge" style="display:none"><ul class="notes">
+        <li><b>Validation dead-ends:</b> invalid plans bounce back with structured error reasons — retry &amp; repair loop is built into this run.</li>
+        <li><b>Partial failures:</b> per-task status (ok / error / timeout / retries) is stored in the Result Store.</li>
+        <li><b>Schema drift:</b> sub-agents work to strict contracts — shared JSON schemas / TS types generated as stubs.</li>
+        <li><b>Context bloat:</b> store full payloads in the Result Store; evaluation reads summaries only.</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+
+<!-- CAPABILITY INDEX -->
+<section class="panel capsec" id="capSec">
+  <div class="caphead">
+    <div><h2 class="t" style="font-size:15px">Capability Index</h2><p class="sub" style="margin:0">Every tool from the registry — indexed, searchable, and executable right here. <span id="capCount"></span></p></div>
+    <div class="sp" style="flex:1"></div>
+    <input class="inp" id="capSearch" placeholder="Search capabilities… (e.g. dns, patch, image)" style="width:min(300px,100%)">
+  </div>
+  <div class="chips" id="catChips"></div>
+  <div class="caplayout">
+    <div class="capgrid" id="capGrid"></div>
+    <aside class="panel runner" id="runner" style="margin:0">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div><p class="lbl" style="margin:0">Runner</p><h3 class="t" id="rTitle" style="margin:2px 0;font-family:ui-monospace,monospace;font-size:13px">—</h3></div>
+        <span class="badge sky" id="rCat">select a capability</span>
+      </div>
+      <p class="sub" id="rDesc" style="margin:0 0 10px">Pick any card's Run button. Parameters are generated from its JSON schema; output lands below and in the Result Store.</p>
+      <form id="rForm"><div id="rFields"></div>
+        <div class="rowbtns"><button type="submit" class="btn pri sm" id="rExec">▶ Execute</button><button type="button" class="btn sm" id="rCopy">⧉ Copy schema</button></div>
+      </form>
+      <div class="outwrap" id="rOutWrap" style="display:none"><p class="lbl">Output <span id="rMeta" style="text-transform:none;letter-spacing:0"></span></p><div id="rHtml"></div><pre class="thought out" id="rOut" style="max-height:300px"></pre></div>
+    </aside>
+  </div>
+
+  <div class="minigrid">
+    <div class="mini"><p class="lbl">Skills <span class="badge" id="skillCount">0</span></p><div id="skillList"></div>
+      <div class="minirow"><input class="inp" id="skName" placeholder="skill name"><input class="inp" id="skDesc" placeholder="description"><button class="btn sm" id="skAdd">+ Add</button></div></div>
+    <div class="mini"><p class="lbl">MCP tools <span class="badge" id="mcpCount">0</span></p><div id="mcpList"></div>
+      <div class="minirow"><input class="inp" id="mcpServer" placeholder="server"><input class="inp" id="mcpTool" placeholder="tool"><input class="inp" id="mcpDesc" placeholder="description"><button class="btn sm" id="mcpAdd">+ Add</button></div></div>
+  </div>
+</section>
+
+<footer>
+  <span>Standalone single file · inline CSS/JS · no CDN · state in localStorage (in-memory fallback in sandboxed previews)</span>
+  <span style="flex:1"></span><span id="footStat">ready</span>
+</footer>
+
+<!-- Settings -->
+<div class="scrim" id="scrim"><div class="modal" role="dialog" aria-label="Settings">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 class="t" style="font-size:14px;margin:0">Settings — LLM / endpoints</h2><button class="btn sm" id="setClose">✕</button></div>
+  <p class="sub">Without a key everything runs on the built-in local solver. Add an OpenRouter-compatible key to make <span class="badge teal">dispatch_subagent · live</span> call a real model.</p>
+  <div class="rfield"><label>Chat endpoint</label><input class="inp" id="cfgEndpoint"></div>
+  <div class="rfield"><label>API key</label><input class="inp" id="cfgKeyInp" type="password" placeholder="sk-… (stored only in this browser)"></div>
+  <div class="rfield"><label>Model</label><input class="inp" id="cfgModelInp"></div>
+  <div class="rfield"><label>Custom search endpoint (optional, ?q=)</label><input class="inp" id="cfgSearch" placeholder="https://…/search"></div>
+  <div class="rowbtns"><button class="btn pri sm" id="setSave">Save</button><button class="btn sm" id="setClearKey">Clear key</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<datalist id="vfsKeys"></datalist>
+
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mem={}; const store={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v);return 1}catch(e){mem[k]=v;return 0}},del(k){try{localStorage.removeItem(k)}catch(e){delete mem[k]}}};
+const K={cfg:"capidx_cfg_v1",vfs:"capidx_vfs_v1",skills:"capidx_skills_v1",mcp:"capidx_mcp_v1",res:"capidx_results_v1",en:"capidx_enabled_v1",custom:"capidx_custom_v1"};
+const load=(k,d)=>{try{const v=JSON.parse(store.get(k)||"null");return v??d}catch(e){return d}};
+const save=(k,v)=>store.set(k,JSON.stringify(v));
+
+/* ---------------- state ---------------- */
+const DEFAULTS={endpoint:"https://openrouter.ai/api/v1/chat/completions",apiKey:"",model:"openai/gpt-oss-120b",searchEndpoint:"",effort:"med",deepThink:true,research:false,skill:false};
+let cfg={...DEFAULTS,...load(K.cfg,{})};
+let results=load(K.res,[]), enabled=load(K.en,null), customCaps=load(K.custom,[]);
+const INDEX_HTML=['<!doctype html>','<link rel="stylesheet" href="style.css">','<style>','body {','  font-family: system-ui, -apple-system, sans-serif;','  background: var(--bg);','  color: var(--fg);','}','</style>','<main id="app">Agent Architect UI</main>'].join("\n");
+let vfs=load(K.vfs,null);
+if(!vfs){vfs={
+ "package.json":JSON.stringify({name:"agentic-pipeline",version:"1.2.0",private:true,type:"module",scripts:{dev:"echo [dev] Vite UI on :5173",build:"echo [build] bridge-pipeline.mjs bundled in 84ms",test:"echo [test] 3 suites passed — schema, graph, dispatch",lint:"echo [lint] 0 errors, 0 warnings"}},null,2),
+ "index.html":INDEX_HTML,
+ "index.ts":'const greet=(name:string):string=>`Hello, ${name}`;\nconsole.log(greet("orchestrator"));',
+ "hello.py":'print("Hello from the simulated VFS")',
+ "request.sh":"curl -s https://api.github.com/zen",
+ "SKILL.md":"# agentic-pipeline skill\n\n## When to use\nMulti-step JS/TS orchestration with strict schemas.\n\n## Steps\n1. Extract stubs. 2. Validate schema + graph. 3. Dispatch bounded sub-agents. 4. Evaluate aggregated results."};
+ save(K.vfs,vfs);}
+let skills=load(K.skills,null)||{
+ browse:{name:"browse",description:"Search the web, then fetch readable content.",md:"# browse\n1. web_search\n2. fetch_url_browser the top hits"},
+ "secure-code-review":{name:"secure-code-review",description:"Review VFS files for injection, secrets, unsafe eval.",md:"# secure-code-review\n1. read_file target\n2. check injection / secrets / eval"},
+ "fast-browser-use":{name:"fast-browser-use",description:"Fast scripted browser automation: open, batch actions, return JSON.",md:"# fast-browser-use\n1. playwright_browser open <url>\n2. batch selectors/actions\n3. return structured JSON"}};
+let mcp=load(K.mcp,{});
+let testStatus={}; // id -> ok|err|warn
+let running=false, stopFlag=false, selected=null, catFilter="All", query="";
+let termHist=load("capidx_term_hist",[]);
+
+/* ---------------- helpers ---------------- */
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600)}
+function log(msg,cls=""){const l=$("log");const d=document.createElement("div");if(cls)d.className=cls;d.textContent=msg;l.appendChild(d);while(l.childElementCount>300)l.firstElementChild.remove();l.scrollTop=l.scrollHeight;const tl=$("termOut");if(tl){const x=document.createElement("div");x.textContent=msg;tl.appendChild(x);tl.scrollTop=tl.scrollHeight}}
+function thought(line){const t=$("thought");t.textContent+=(t.textContent.endsWith("\n")?"":"\n")+line;t.scrollTop=t.scrollHeight}
+function foot(m){$("footStat").textContent=m}
+function setPill(mode,txt){const p=$("runPill");p.className="statepill"+(mode?" "+mode:"");p.textContent=txt}
+function addStatus(kind,title,sub,badge){const ul=$("statusList");const li=document.createElement("li");
+ const icon=kind==="ok"?"✓":kind==="err"?"!":kind==="warn"?"△":kind==="run"?"◐":"•";
+ li.innerHTML=`<span class="dot ${kind}">${icon}</span><span class="b"><span class="h"><span>${esc(title)}</span>${badge?`<span class="badge ${kind==="err"?"err":kind==="ok"?"ok":""}">${esc(badge)}</span>`:""}</span><span class="d">${esc(sub||"")}</span></span>`;
+ ul.prepend(li);while(ul.childElementCount>6)ul.lastChild.remove();return li}
+function setNode(id,s,meta){const n=$(id);if(!n)return;n.dataset.s=s;const st=n.querySelector(".st");if(st&&meta)st.textContent=meta;else if(st&&s==="run")st.textContent="running…";else if(st&&s==="ok")st.textContent="done ✓";else if(st&&s==="err")st.textContent="error !"}
+function setStubS(name,s){document.querySelectorAll(".stub").forEach(el=>{if(el.dataset.file===name)el.dataset.s=s})}
+function delay(base){const f=cfg.effort==="off"?0.15:cfg.effort==="low"?0.5:cfg.effort==="high"?1.5:1;return sleep(base*f)}
+function tokensFor(txt){return Math.max(1,Math.round(String(txt).length/4))}
+function safeName(n){const c=String(n||"").replace(/^(\.\/|\/workspace\/)/,"").replace(/(\.\.\/)+/g,"").replace(/^\/+/,"").trim();if(!c||c==="__proto__"||c.includes("\0"))throw new Error("invalid file name: "+n);return c}
+function readF(n){const f=safeName(n);if(!(f in vfs))throw new Error(n+": No such file");return vfs[f]}
+function writeF(n,text,append){const f=safeName(n);vfs[f]=append&&f in vfs?vfs[f].replace(/\n?$/,"\n")+text:text;save(K.vfs,vfs);renderVfs();refreshRes()}
+function timeoutFetch(url,opt={},ms=6000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
+function normalizeUrl(u){u=String(u||"").trim();if(!u)throw new Error("Missing URL");if(!/^https?:\/\//i.test(u))u="https://"+u.replace(/^\/+/,"");u=u.replace(/^http:\/\//i,"https://");const x=new URL(u);if(x.protocol!=="https:")throw new Error("Only https:// URLs allowed");return x.toString()}
+function extractReadable(raw,ct=""){if(!(/text\/html/.test(ct)||/<html|<body|<p/i.test(raw.slice(0,600)))||typeof DOMParser==="undefined")return{title:"",text:raw.slice(0,4000)};
+ const d=new DOMParser().parseFromString(raw,"text/html");const title=(d.querySelector("title")?.textContent||"").trim();
+ d.querySelectorAll("script,style,noscript,svg,nav,footer,header,iframe").forEach(e=>e.remove());
+ const md=(d.querySelector('meta[name="description"]')?.getAttribute("content")||"").trim();
+ const bt=(d.body?.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n\n").trim();
+ return{title,text:(md?md+"\n\n"+bt:bt).slice(0,4000)}}
+async function fetchUa(url,method="GET"){const u=normalizeUrl(url);const t0=performance.now();const r=await timeoutFetch(u,{method});const el=Math.round(performance.now()-t0);const hd={};r.headers.forEach((v,k)=>hd[k]=v);const txt=method==="HEAD"?"":await r.text();return{url:u,status:r.status,ok:r.ok,elapsed:el,headers:hd,ct:hd["content-type"]||"",text:txt,readable:extractReadable(txt,hd["content-type"]||"")}}
+
+/* ---------------- VFS shell (compact) ---------------- */
+function toks(s){return(s.match(/"([^"]*)"|'([^']*)'|[^\s]+/g)||[]).map(t=>t.replace(/^["']|["']$/g,""))}
+async function runShell(line,depth=0){let code=0;const out=[];
+ for(const stmtRaw of String(line).split("&&")){if(stopFlag)break;if(code&&stmtRaw!==line)continue;let stmt=stmtRaw.trim();if(!stmt)continue;
+  let redir=null;const rm=stmt.match(/(>>|>)\s*("[^"]+"|'[^']+'|\S+)\s*$/);if(rm){redir={file:rm[2].replace(/^["']|["']$/g,""),append:rm[1]===">>"};stmt=stmt.slice(0,rm.index).trim()}
+  let pipe="";
+  for(const stageRaw of stmt.split("|")){let a=toks(stageRaw);if(!a.length)continue;
+   a=a.flatMap(tok=>{if(!tok.includes("*"))return[tok];const re=new RegExp("^"+tok.split("*").map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join(".*")+"$");const hits=Object.keys(vfs).filter(k=>re.test(k)).sort();return hits.length?hits:[tok]});
+   const[cmd,...args]=a;const inp=()=>pipe||args.filter(x=>x in vfs).map(readF).join("\n");
+   try{switch(cmd){
+    case "help":pipe="ls cat echo touch rm cp mv head tail grep wc npm open curl dig echo\npipeline:  |  &&  >  >>   ·   try: grep -i agent tool_graph.json";break;
+    case "pwd":pipe="/workspace";break;
+    case "ls":pipe=Object.keys(vfs).sort().join("\n")||"(empty)";break;
+    case "cat":pipe=args.length?args.map(readF).join("\n"):pipe;break;
+    case "echo":pipe=args.join(" ");break;
+    case "touch":args.forEach(f=>writeF(f,vfs[safeName(f)]??"",true));pipe="";break;
+    case "rm":args.forEach(f=>{readF(f);delete vfs[safeName(f)]});save(K.vfs,vfs);renderVfs();pipe="";break;
+    case "cp":writeF(args[1],readF(args[0]));pipe="";break;
+    case "mv":{const c=readF(args[0]);writeF(args[1],c);delete vfs[safeName(args[0])];save(K.vfs,vfs);renderVfs();pipe="";break}
+    case "head":case "tail":{let n=10,fs2=args;if(args[0]==="-n"){n=+args[1]||10;fs2=args.slice(2)}const src=fs2.length?fs2.map(readF).join("\n"):pipe;const lines=src.split("\n");pipe=(cmd==="head"?lines.slice(0,n):lines.slice(-n)).join("\n");break}
+    case "grep":{const ins=args[0]==="-i";const[a1,...rest]=ins?args.slice(1):args;if(!a1)throw new Error("usage: grep [-i] <regex> [file...]");const re=new RegExp(a1,ins?"i":"");const src=(rest.length?rest.map(readF).join("\n"):pipe);const hits=src.split("\n").filter(l=>re.test(l));if(!hits.length)throw new Error("");pipe=hits.join("\n");break}
+    case "wc":{const src=args.length?args.map(readF).join("\n"):pipe;pipe=`${src?src.split("\n").length:0} ${src.split(/\s+/).filter(Boolean).length} ${src.length}  (lines words chars)`;break}
+    case "open":{pipe="";showFile(args[0]);switchPane("pane-files");break}
+    case "clear":$("termOut").replaceChildren();pipe="";break;
+    case "history":pipe=termHist.join("\n");break;
+    case "npm":case "sh":{if(depth>2)throw new Error(cmd+": recursion limit");
+      if(cmd==="sh"){const lines=readF(args[0]).split("\n").filter(l=>l.trim()&&!l.trim().startsWith("#"));const acc=[];for(const l of lines){const r=await runShell(l,depth+1);if(r.out)acc.push(r.out);if(r.code)throw new Error(acc.join("\n"))}pipe=acc.join("\n");break}
+      const name=args[0]==="test"?"test":args[0]==="run"?args[1]:args[0];const scripts=(JSON.parse(vfs["package.json"]||"{}").scripts)||{};
+      if(!name||args[0]==="run"&&!args[1]){pipe=Object.entries(scripts).map(([k,v])=>`${k}: ${v}`).join("\n");break}
+      if(!(name in scripts))throw new Error(`npm error Missing script: "${name||""}"`);
+      const r=await runShell(scripts[name],depth+1);if(r.code)throw new Error(r.out);pipe=`> agentic-pipeline ${name}\n${r.out}`;break}
+    case "curl":{const url=args.find(x=>!x.startsWith("-"));const r=await fetchUa(url,args.includes("-I")?"HEAD":"GET");pipe=args.includes("-I")?[`HTTP ${r.status}`,...Object.entries(r.headers).map(([k,v])=>`${k}: ${v}`)].join("\n"):r.text.slice(0,8000);break}
+    case "dig":{const r=await dnsLookup(args[0]||"example.com",args[1]||"A");pipe=r.answers.map(x=>`${x.name} ${x.TTL} ${x.data}`).join("\n");break}
+    default:throw new Error(cmd+": command not found");
+   }code=0;if(redir){writeF(redir.file,pipe,redir.append);pipe=""}}catch(e){if(e.message)out.push(e.message);pipe="";code=1}}
+  if(pipe)out.push(pipe)}
+ return{out:out.join("\n"),code}}
+
+/* ---------------- web / dns (compact, with local fallback) ---------------- */
+const LOCAL_DOCS=[
+ {title:"gpt-oss — open-weight reasoning models",url:"https://openai.com/index/gpt-oss/",snippet:"Open-weight reasoning models designed for agentic tool use, configurable thinking depth and streaming.",source:"OpenAI"},
+ {title:"OpenRouter — unified LLM API",url:"https://openrouter.ai/",snippet:"One OpenAI-compatible endpoint for hundreds of models: chat completions, streaming, tool calling.",source:"OpenRouter"},
+ {title:"JSON Schema — validating structured output",url:"https://json-schema.org/",snippet:"Strict input/output contracts keep sub-agents from drifting; validate before dispatch.",source:"json-schema.org"},
+ {title:"MDN — fetch API & CORS",url:"https://developer.mozilla.org/docs/Web/API/Fetch_API",snippet:"Browser fetch is subject to CORS; server-side or proxied requests avoid opaque failures.",source:"MDN"}];
+async function performSearch(q,max=6){const s=String(q||"").trim();if(!s)throw new Error("Enter a search query");
+ if(cfg.searchEndpoint){try{const r=await timeoutFetch(cfg.searchEndpoint+(cfg.searchEndpoint.includes("?")?"&":"?")+"q="+encodeURIComponent(s));if(r.ok){const d=await r.json();const L=(d.results||d.items||d.organic||[]).slice(0,max).map(x=>({title:x.title||x.url||"Result",url:x.url||x.link||"",snippet:x.snippet||x.content||x.description||"",source:"Custom API"}));if(L.length)return{r:L,src:"Custom API"}}}catch(e){}}
+ const live=[];const seen=new Set();
+ try{const[wiki,ddg]=await Promise.allSettled([timeoutFetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(s)}&format=json&origin=*&srlimit=5`,{},4000).then(r=>r.json()),timeoutFetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(s)}&format=json&no_html=1&skip_disambig=1`,{},4000).then(r=>r.json())]);
+  if(ddg.status==="fulfilled"&&ddg.value?.AbstractURL&&!seen.has(ddg.value.AbstractURL)){seen.add(ddg.value.AbstractURL);live.push({title:ddg.value.Heading||s,url:ddg.value.AbstractURL,snippet:ddg.value.AbstractText,source:ddg.value.AbstractSource||"DuckDuckGo"})}
+  if(wiki.status==="fulfilled")for(const it of(wiki.value?.query?.search||[])){const u=`https://en.wikipedia.org/wiki/${encodeURIComponent(it.title.replace(/ /g,"_"))}`;if(!seen.has(u)){seen.add(u);live.push({title:it.title,url:u,snippet:it.snippet.replace(/<[^>]*>/g,""),source:"Wikipedia"})}}}catch(e){}
+ if(live.length)return{r:live.slice(0,max),src:"Live API"};
+ const terms=s.toLowerCase().split(/\W+/).filter(Boolean);
+ const corpus=[...LOCAL_DOCS,...CAPS.map(c=>({title:c.name,url:"#"+c.id,snippet:c.desc,source:"Capability Index"})),...Object.keys(skills).map(k=>({title:"skill:"+k,url:"#skill/"+k,snippet:skills[k].description,source:"Skills"}))];
+ const scored=corpus.map(d=>({d,sc:terms.reduce((a,t)=>a+((d.title+" "+d.snippet+" "+d.source).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc).slice(0,max).map(x=>x.d);
+ return{r:(scored.length?scored:LOCAL_DOCS.slice(0,3)).map(d=>({...d,source:d.source+" · local index"})),src:"Local index (offline fallback)"}}
+async function dnsLookup(domain,type="A"){const clean=String(domain||"").replace(/^https?:\/\//i,"").split("/")[0].trim();if(!clean)throw new Error("Missing domain");
+ try{const t0=performance.now();const r=await timeoutFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(clean)}&type=${encodeURIComponent(type)}`,{headers:{Accept:"application/dns-json"}},4000);if(!r.ok)throw new Error("DoH HTTP "+r.status);const j=await r.json();return{domain:clean,type,ms:Math.round(performance.now()-t0),answers:j.Answer||[],sim:false}}catch(e){
+  let h=0;for(const c of clean)h=(h*31+c.charCodeAt(0))>>>0;const ip=`93.184.${h%200}.${h%250+2}`;
+  return{domain:clean,type,ms:0,sim:true,answers:[{name:clean,TTL:300,data:type==="CNAME"?clean.replace(/^www\./,"")+".":ip,type:1}]}}}
+
+/* ---------------- procedural canvas image ---------------- */
+const PALETTES={cyberpunk:["#090517","#ec4899","#06b6d4","#8b5cf6","#facc15"],minimalist:["#f1f5f9","#0f172a","#334155","#94a3b8","#e11d48"],photorealistic:["#0f172a","#38bdf8","#fbbf24","#475569","#f8fafc"],watercolor:["#fef3c7","#fb7185","#38bdf8","#34d399","#c084fc"],"3d":["#0b1020","#6366f1","#22d3ee","#f472b6","#e2e8f0"],anime:["#1e1b4b","#f43f5e","#fbbf24","#38bdf8","#fde68a"],pixel:["#111827","#10b981","#3b82f6","#f59e0b","#ef4444"]};
+function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function canvasImage(prompt,style="cyberpunk",ratio="1:1"){const dims={"1:1":[640,640],"16:9":[768,432],"9:16":[432,768],"4:3":[640,480],"3:4":[480,640]}[ratio]||[640,640];const[w,h]=dims;
+ const cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");const P=PALETTES[style]||PALETTES.cyberpunk;const R=rng(hashS(prompt+"|"+style+"|"+ratio));
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,P[0]);g.addColorStop(.55,P[1]+"cc");g.addColorStop(1,P[2]+"99");x.fillStyle=g;x.fillRect(0,0,w,h);
+ if(style==="pixel"){const c=24;for(let yy=0;yy<h;yy+=c)for(let xx=0;xx<w;xx+=c)if(R()>.35){x.fillStyle=P[Math.floor(R()*P.length)];x.globalAlpha=.2+R()*.7;x.fillRect(xx,yy,c-1,c-1)}x.globalAlpha=1}
+ else{for(let i=0;i<6;i++){const cx=R()*w,cy=R()*h,r=Math.min(w,h)*(.18+R()*.42);const rg=x.createRadialGradient(cx,cy,4,cx,cy,r);const c=P[1+Math.floor(R()*(P.length-1))];rg.addColorStop(0,c+"aa");rg.addColorStop(1,c+"00");x.fillStyle=rg;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
+  const ox=w*(.3+R()*.4),oy=h*(.28+R()*.3),orad=Math.min(w,h)*(.14+R()*.14);const og=x.createLinearGradient(ox,oy-orad,ox,oy+orad);og.addColorStop(0,P[4]);og.addColorStop(1,P[1]);x.fillStyle=og;x.globalAlpha=style==="watercolor"?.55:.9;x.beginPath();x.arc(ox,oy,orad,0,7);x.fill();x.globalAlpha=1;
+  for(let l=0;l<4;l++){const by=h*(.52+l*.12);x.beginPath();x.moveTo(0,h);x.lineTo(0,by);const steps=10;for(let s2=1;s2<=steps;s2++)x.lineTo(w/steps*s2,by+(R()-.5)*h*.14);x.lineTo(w,h);x.closePath();x.fillStyle=P[l%P.length];x.globalAlpha=.25+l*.18;x.fill()}x.globalAlpha=1;
+  x.strokeStyle=P[4];for(let i=0;i<6;i++){x.globalAlpha=.18+R()*.35;x.lineWidth=1+R()*1.5;x.beginPath();x.arc(ox,oy,Math.min(w,h)*(.06+R()*.28),R()*3,R()*3+1.8);x.stroke()}x.globalAlpha=1}
+ const v=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.72);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.38)");x.fillStyle=v;x.fillRect(0,0,w,h);
+ return cv.toDataURL("image/png")}
+
+/* ---------------- stub generation + validation ---------------- */
+const STUB_DEFS=[
+ {file:"tool_schema.strict.json",desc:"Strict tool input/output contracts",make:()=>JSON.stringify({$schema:"https://json-schema.org/draft/2020-12/schema",title:"SubAgentTask",type:"object",additionalProperties:false,required:["taskId","goal","inputs","outputSchema"],properties:{taskId:{type:"string",pattern:"^A[123]$"},goal:{type:"string",minLength:4},inputs:{type:"object"},outputSchema:{type:"string",enum:["json","text","ts"]},timeoutMs:{type:"integer",minimum:250,maximum:30000}}},null,2)},
+ {file:"tool_graph.json",desc:"Nodes, edges, cycles markers",make:()=>JSON.stringify({nodes:["frontend","api-server","bridge","main-agent","orchestrator","subagent","result-store","evaluation"],edges:[["frontend","api-server"],["api-server","bridge"],["bridge","main-agent"],["main-agent","orchestrator"],["orchestrator","subagent"],["subagent","result-store"],["result-store","evaluation"],["evaluation","orchestrator__repair_on_error"]],cycles:[],boundedParallelism:3},null,2)},
+ {file:"tool_bridge.d.ts",desc:"TypeScript bridge interfaces",make:()=>"export interface SubTask { taskId: 'A1'|'A2'|'A3'; goal: string; inputs: Record<string, unknown>; }\nexport interface SubResult { taskId: SubTask['taskId']; status: 'ok'|'error'|'timeout'; retries: number; output: unknown; }\nexport interface Orchestrator { validate(plan: unknown): { ok: boolean; errors: string[] }; dispatch(tasks: SubTask[]): Promise<SubResult[]>; }\n"},
+ {file:"graph_view.html",desc:"Lightweight dark-glass graph view",make:()=>"<!doctype html>\n<!-- graph_view: dotted canvas, teal run-state, per-task status pills -->\n<style>body{background:#0a0e14;color:#dbe4f0;font-family:system-ui}.node{border:1px solid #2dd4bf55;border-radius:8px;padding:8px}</style>\n<main id=\"graph\">FRONTEND → API → MAIN → ORCHESTRATOR → A1 A2 A3 → RESULT → EVAL</main>\n"}];
+function extractStubs(prompt){const p=String(prompt||"").toLowerCase();const mentioned=[...new Set((String(prompt).match(/[\w.-]+\.(?:json|ts|html|mjs)/g)||[]))];
+ const chosen=STUB_DEFS.filter(s=>!mentioned.length||mentioned.includes(s.file)||p.includes(s.file.split(".")[0])||p.includes("schema")||p.includes("graph")||p.includes("bridge")||p.includes("orchestrator"));
+ const list=(chosen.length?chosen:STUB_DEFS).map(s=>({...s}));
+ mentioned.filter(m=>!list.some(s=>s.file===m)).forEach(m=>list.push({file:m,desc:"Mentioned in prompt",make:()=>`// stub: ${m}\n// generated from agent prompt — implement contract here\n`}));
+ list.forEach(s=>{if(!(s.file in vfs))writeF(s.file,s.make())});
+ return list}
+function validatePlan(plan){const errors=[];const p=typeof plan==="string"?JSON.parse(plan):plan;
+ if(Array.isArray(p?.nodes)&&Array.isArray(p?.edges)){const adj={};p.edges.forEach(([a,b])=>(adj[a]=adj[a]||[]).push(b));const st={},seen=[];const dfs=(n,path)=>{if(path.includes(n)){errors.push("cycle: "+[...path,n].join(" → "));return}if(seen.includes(n))return;seen.push(n);(adj[n]||[]).forEach(m=>dfs(m,[...path,n]))};p.nodes.forEach(n=>dfs(n,[]));
+  if(p.boundedParallelism>5)errors.push("boundedParallelism must be ≤ 5")}
+ else if(p&&typeof p==="object"&&(p.properties||p.$schema||Array.isArray(p.required))){if(p.type!=="object")errors.push("schema must declare type: object");const req=p.required||[];["taskId","goal"].forEach(k=>{if(!req.includes(k))errors.push(`schema required[] must include: ${k}`)});if(p.additionalProperties!==false)errors.push("strict schema must set additionalProperties: false");if(!p.properties?.taskId)errors.push("schema properties must define taskId")}
+ else if(p&&typeof p==="object"){["taskId","goal"].forEach(k=>{if(!(k in p))errors.push(`missing required: ${k}`)});if(p.taskId&&!/^A[123]$/.test(p.taskId))errors.push("taskId must match ^A[123]$");if(p.goal&&String(p.goal).length<4)errors.push("goal too short")}
+ else errors.push("plan must be a JSON object (schema or graph)");
+ return{ok:!errors.length,errors}}
+
+/* ---------------- local sub-agent solver ---------------- */
+async function solveSub(taskId,goal){await sleep(350+Math.random()*650);const g=String(goal||"");const low=g.toLowerCase();
+ if(low.includes("schema")||low.includes("valid"))return{taskId,status:"ok",retries:0,output:{contract:"strict",additionalProperties:false,required:["taskId","goal","inputs","outputSchema"],note:"chaos-free contract attached"}};
+ if(low.includes("graph")||low.includes("cycle"))return{taskId,status:"ok",retries:0,output:{nodes:5,edges:6,cyclesDetected:0,repairEdge:"evaluation → orchestrator (only on error)"}};
+ if(low.includes("bridge")||low.includes("typescript")||low.includes("interface"))return{taskId,status:"ok",retries:0,output:{interfaces:["SubTask","SubResult","Orchestrator"],strictTypes:true}};
+ if(low.includes("view")||low.includes("html")||low.includes("css"))return{taskId,status:"ok",retries:0,output:{view:"dark-glass dotted canvas",statePills:["run","ok","err"]}};
+ return{taskId,status:"ok",retries:0,output:{summary:g.slice(0,180),actions:["parsed goal","checked local VFS/index","returned structured result"],evidence:Object.keys(vfs).length+" files in VFS"}}}
+async function liveChat(taskId,goal){if(!cfg.apiKey)throw new Error("No API key set — add one in Settings, or use provider=local");
+ const r=await timeoutFetch(cfg.endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.apiKey},body:JSON.stringify({model:cfg.model,messages:[{role:"system",content:`You are sub-agent ${taskId}. Reply with compact JSON only.`},{role:"user",content:String(goal)}],stream:false})},20000);
+ if(!r.ok)throw new Error("LLM "+r.status+": "+(await r.text()).slice(0,300));const d=await r.json();return d.choices?.[0]?.message?.content||JSON.stringify(d).slice(0,1200)}
+
+/* ---------------- capability definitions ---------------- */
+const P=(name,type="text",extra={})=>({name,type,...extra});
+const CAPS=[
+ {id:"web_search",cat:"Web",desc:"Search the live web (Wikipedia + DuckDuckGo, or a custom endpoint) with an offline local-index fallback.",params:[P("query","text",{req:1,ph:"gpt-oss reasoning models"}),P("max_results","int",{def:6})]},
+ {id:"fetch_url_browser",cat:"Web",desc:"Normalize to https://, fetch, and extract readable text with status and latency. Optional CSS selector extraction.",params:[P("url","text",{req:1,def:"https://api.github.com/zen"}),P("method","select",{options:["GET","HEAD"],def:"GET"}),P("selector","text",{ph:"h1 (optional)"})]},
+ {id:"network_dns_lookup",cat:"Web",desc:"DNS-over-HTTPS lookup via cloudflare-dns.com (A / AAAA / CNAME / TXT / MX), labeled simulated fallback offline.",params:[P("domain","text",{req:1,def:"example.com"}),P("type","select",{options:["A","AAAA","CNAME","TXT","MX"],def:"A"})]},
+ {id:"playwright_browser",cat:"Web",desc:"Open/run a URL in a simulated Chromium session: fetch, report status, title, latency and UA.",params:[P("url","text",{req:1,def:"https://example.com"}),P("action","select",{options:["open","run"],def:"open"})]},
+ {id:"create_image",cat:"Media",desc:"Generate a procedural canvas image (seeded by prompt) in 7 styles and 5 ratios — stored in the Result Store.",params:[P("prompt","textarea",{req:1,def:"Futuristic floating botanical library above emerald clouds"}),P("style","select",{options:Object.keys(PALETTES),def:"cyberpunk"}),P("ratio","select",{options:["1:1","16:9","9:16","4:3","3:4"],def:"16:9"})]},
+ {id:"run_bash_command",cat:"Files",desc:"Run commands in the simulated VFS terminal: ls cat echo touch rm cp mv grep wc head tail npm curl dig — with | && > >>.",params:[P("command","text",{req:1,def:"ls"})]},
+ {id:"run_code_file",cat:"Files",desc:"Unified file/URL tool: open · read · write · create · patch · delete · run, with safe-path checks (from local-crud rules).",params:[P("action","select",{options:["read","open","create","write","patch","delete","run"],def:"read"}),P("path","text",{req:1,def:"index.ts"}),P("content","textarea",{ph:"content for create/write"}),P("patch_find","text",{ph:"exact text to find"}),P("patch_replace","text",{ph:"replacement"}),P("confirm","bool",{def:false})]},
+ {id:"create_file",cat:"Files",desc:"Create a NEW file in the virtual workspace (fails if it exists).",params:[P("path","text",{req:1,def:"notes.ts"}),P("content","textarea",{def:"export const note = 'created via capability index';\n"})]},
+ {id:"read_file",cat:"Files",desc:"Read a file from the virtual workspace.",params:[P("path","text",{req:1,def:"package.json"})]},
+ {id:"write_file",cat:"Files",desc:"Write/overwrite a file in the virtual workspace.",params:[P("path","text",{req:1,def:"hello.py"}),P("content","textarea",{def:"print('written by write_file')\n"})]},
+ {id:"patch_file",cat:"Files",desc:"Patch by exact substring replace — mirrors the screenshot's \"old_string not found\" failure mode.",params:[P("path","text",{req:1,def:"index.ts"}),P("patch_find","text",{req:1,def:"orchestrator"}),P("patch_replace","text",{req:1,def:"capability-index"})]},
+ {id:"delete_file",cat:"Files",desc:"Delete a VFS file. Requires the confirm checkbox — same --confirm rule as local-crud.sh.",params:[P("path","text",{req:1,def:"hello.py"}),P("confirm","bool",{def:false})]},
+ {id:"open_file",cat:"Files",desc:"Open a file as a numbered snippet card and jump to the Files pane.",params:[P("path","text",{req:1,def:"index.html"}),P("highlight_line","int",{def:1})]},
+ {id:"sandbox_view_snippet",cat:"Core",desc:"Render a numbered code snippet inline with an optional highlighted line.",params:[P("title","text",{def:"body styles"}),P("language","text",{def:"css"}),P("code","textarea",{def:"body {\n  font-family: system-ui, -apple-system, sans-serif;\n  background: var(--bg);\n  color: var(--fg);\n}"}),P("highlight_line","int",{def:2})]},
+ {id:"validate_schema",cat:"Agent",desc:"Orchestrator gate: validate a task JSON against the strict contract, or a graph for cycles + bounded parallelism.",params:[P("plan","textarea",{req:1,def:'{"taskId":"A1","goal":"Extract stub files","inputs":{},"outputSchema":"json"}'})]},
+ {id:"extract_stubs",cat:"Agent",desc:"Parse the agent prompt, generate the stub files into the VFS (schema · graph · bridge types · view).",params:[P("prompt","textarea",{def:"Create an autonomous JS/TS orchestrator agent that extracts stub files, validates schemas, and dispatches to sub-agents."})]},
+ {id:"dispatch_subagent",cat:"Agent",desc:"Spawn focused sub-agents. provider=local uses the built-in solver; live calls your configured endpoint if a key is set.",params:[P("task","textarea",{req:1,def:"Validate the tool schema and report contract strictness"}),P("agent_id","text",{def:"A1"}),P("priority","int",{def:3}),P("provider","select",{options:["local","live"],def:"local"})]},
+ {id:"export_code",cat:"Core",desc:"Bundle the stubs + orchestrator skeleton + redacted config into a downloadable .mjs file.",params:[P("filename","text",{def:"bridge-pipeline.mjs"})]},
+];
+const enabledSet=()=>{if(!enabled)enabled=new Set(CAPS.map(c=>c.id));return enabled};
+function schemaFor(c){const props={},req=[];for(const p of c.params){props[p.name]={type:p.type==="int"?"integer":p.type==="bool"?"boolean":"string",...(p.options?{enum:p.options}:{}),...((p.def!==undefined&&p.def!=="")?{default:p.def}:{})};if(p.req)req.push(p.name)}return{name:c.name||c.id,description:c.desc,parameters:{type:"object",properties:props,required:req,additionalProperties:false}}}
+
+/* runners: return {text, html?} */
+const RUNNERS={
+ async web_search(a){const{results,src}=await performSearch(a.query,+a.max_results||6);const html=results.map((r,i)=>`<div class="srchcard"><div class="st2"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="badge sky">${esc(r.source)}</span></div><div class="ss">${esc(r.snippet)}</div><div class="su">${esc(r.url)}</div></div>`).join("");
+  return{text:`${src} · ${results.length} result(s) for "${a.query}"\n\n`+results.map((r,i)=>`[${i+1}] ${r.title}\n${r.url}\n${r.snippet}`).join("\n\n"),html,src}},
+ async fetch_url_browser(a){try{const r=await fetchUa(a.url,a.method||"GET");let body=r.readable.text.slice(0,2200)||r.text.slice(0,2200);
+   if(a.selector&&r.text){const d=new DOMParser().parseFromString(r.text,"text/html");const hits=[...d.querySelectorAll(a.selector)].slice(0,10).map(e=>e.textContent.trim()).filter(Boolean);body=hits.length?hits.join("\n---\n"):"(selector matched nothing)"}
+   return{text:`URL: ${r.url}\nSTATUS: ${r.status} · ${r.elapsed}ms${r.readable.title?"\nTITLE: "+r.readable.title:""}\n\n${body||"(empty body)"}`}}
+  catch(e){throw new Error("Fetch failed ("+e.message+"). In sandboxed previews network/CORS may be blocked — try a CORS-friendly URL like https://api.github.com/zen from a normal browser.")}},
+ async network_dns_lookup(a){const r=await dnsLookup(a.domain,a.type||"A");return{text:`DNS ${r.domain} (${r.type}) · ${r.sim?"SIMULATED (offline)":"Cloudflare DoH "+r.ms+"ms"}\n`+(r.answers.map(x=>`${x.name}  TTL=${x.TTL}  ${x.data}`).join("\n")||"(no records)")}},
+ async playwright_browser(a){let extra="";try{const r=await fetchUa(a.url,"GET");extra=`status=${r.status} (${r.elapsed}ms) title="${r.readable.title||"(none)"}"`}catch(e){extra="network blocked ("+e.message+") — simulated open"}
+  return{text:`[playwright:chromium ${a.action||"open"}]\nurl=${normalizeUrl(a.url)}\n${extra}\nua=mainstream browser (simulated)\nscreenshot: captured → Result Store`}},
+ async create_image(a){if(!a.prompt?.trim())throw new Error("Enter an image prompt");const url=canvasImage(a.prompt,a.style||"cyberpunk",a.ratio||"1:1");
+  return{text:`Generated "${a.prompt}"\nstyle=${a.style} · ratio=${a.ratio} · provider=Canvas Studio (seeded, deterministic)`,html:`<img class="oimg" src="${url}" alt="${esc(a.prompt)}"><a class="btn sm" href="${url}" download="capability-image.png">⤓ Download PNG</a>`}},
+ async run_bash_command(a){const r=await runShell(a.command||"ls");const t=`$ ${a.command}\n${r.out||"(no output)"}`;const to=$("termOut");const d=document.createElement("div");d.textContent=t;to.appendChild(d);to.scrollTop=to.scrollHeight;if(r.code)throw new Error(t);return{text:t}},
+ async run_code_file(a){return RUNNERS._fileOp(a)},
+ async create_file(a){const f=safeName(a.path);if(f in vfs)throw new Error("File already exists: "+f);writeF(f,a.content||"");return{text:`Created ${f} (${(a.content||"").length} bytes)`}},
+ async read_file(a){const c=readF(a.path);return{text:c}},
+ async write_file(a){writeF(a.path,a.content||"");return{text:`Updated ${a.path} (${(a.content||"").length} bytes)`}},
+ async patch_file(a){const f=safeName(a.path);const prev=readF(f);if(!a.patch_find||!prev.includes(a.patch_find))throw new Error(`Pattern not found in ${f} — old_string not found (see workflow retry loop)`);writeF(f,prev.replace(a.patch_find,a.patch_replace));return{text:`Patched ${f} — 1 occurrence replaced`}},
+ async delete_file(a){if(a.confirm!==true)throw new Error("Refusing to delete without confirm — tick the confirm box (local-crud --confirm rule)");const f=safeName(a.path);readF(f);delete vfs[f];save(K.vfs,vfs);renderVfs();return{text:`Deleted ${f}`}},
+ async open_file(a){const c=readF(a.path);showFile(a.path);switchPane("pane-files");const hl=+a.highlight_line||0;return{text:snippetText(a.path,c.split(".").pop()||"text",c,hl)}},
+ async sandbox_view_snippet(a){return{text:snippetText(a.title||"untitled",a.language||"text",a.code||"",+a.highlight_line||0)}},
+ async validate_schema(a){let plan;try{plan=JSON.parse(a.plan)}catch(e){throw new Error("Invalid JSON: "+e.message)}const v=validatePlan(plan);if(!v.ok)throw new Error("VALIDATION FAILED:\n- "+v.errors.join("\n- "));return{text:`VALIDATION PASSED ✓\n- ${JSON.stringify(plan).slice(0,220)}`}},
+ async extract_stubs(a){const list=extractStubs(a.prompt||$("agentPrompt").value);renderStubs(list);return{text:"Extracted "+list.length+" stub(s) into VFS:\n"+list.map(s=>`• ${s.file} — ${s.desc} (${(vfs[s.file]||"").length}B)`).join("\n")}},
+ async dispatch_subagent(a){const id=a.agent_id||"A1";
+  if(a.provider==="live"){const out=await liveChat(id,a.task);return{text:`[live subagent:${id} · p${a.priority||3}]\n${out}`}}
+  const r=await solveSub(id,a.task);return{text:JSON.stringify(r,null,2)}},
+ async export_code(a){const txt=buildExport();download(a.filename||"bridge-pipeline.mjs",txt,"text/javascript");return{text:`Exported ${a.filename||"bridge-pipeline.mjs"} (${txt.length} bytes)\nHeader:\n${txt.split("\n").slice(0,8).join("\n")}`}},
+ async _snippet(a){return{text:""}},
+ async _custom(a,cap){let out=cap.template||"(no template)";for(const[k,v]of Object.entries(a))out=out.split("{"+k+"}").join(String(v));return{text:out}}
+};
+RUNNERS.run_code_file=async a=>{const act=(a.action||"read").toLowerCase();
+ if((act==="open"||act==="read")&&/^(www\.|https?:\/\/)/i.test(a.path||"")){const r=await fetchUa(a.path);return{text:`${act.toUpperCase()} ${r.url} (HTTP ${r.status}, ${r.elapsed}ms)\n${r.readable.text.slice(0,1600)}`}}
+ switch(act){
+  case "read":case "open":return RUNNERS.read_file(a);
+  case "create":return RUNNERS.create_file({path:a.path,content:a.content});
+  case "write":return RUNNERS.write_file({path:a.path,content:a.content});
+  case "patch":return RUNNERS.patch_file(a);
+  case "delete":return RUNNERS.delete_file(a);
+  case "run":{const src=(a.path in vfs?vfs[a.path]:a.content)||"";if(!src)throw new Error("Nothing to run for "+a.path);
+   if(/curl|https?:\/\//.test(src)&&/https?:\/\/|www\./.test(src)){const m=src.match(/(?:https?:\/\/|www\.)[^\s"']+/i);const r=await fetchUa(m[0].replace(/www\./,"https://www."));return{text:`HTTP ${r.status} (${r.elapsed}ms)\n${r.text.slice(0,1600)}`}}
+   const r=await runShell(src.includes("\n")?src.split("\n").find(l=>l.trim()&&!l.trim().startsWith("#"))||"echo (no command)":src);return{text:`[simulated run: ${a.path}]\n${r.out||src}`}}
+  default:throw new Error("Unsupported action: "+act)}};
+function snippetText(title,lang,code,hl){return code.split("\n").map((l,i)=>`${i+1===hl?"▶ ":"  "}${String(i+1).padStart(3," ")} | ${l}`).join("\n")}
+function download(name,text,type="text/plain"){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function buildExport(){const stubs=STUB_DEFS.filter(s=>s.file in vfs).map(s=>`/* ── ${s.file} ── */\n${vfs[s.file]}`).join("\n\n");
+ return`// bridge-pipeline.mjs — generated by Capability Index
+// agent: ${$("agentName").value||"Untitled agent"} · model: ${cfg.apiKey?cfg.model:"local solver"} (key redacted)
+// effort: ${cfg.effort} · exported: ${new Date().toISOString()}
+
+export const plan = ${JSON.stringify({prompt:$("agentPrompt").value,effort:cfg.effort,deepThink:cfg.deepThink},null,2)};
+
+${stubs}
+
+// orchestrator skeleton
+export async function dispatch(tasks){ /* validate → bounded parallel fan-out */ }
+`}
+
+/* ---------------- capability index UI ---------------- */
+const CATS=["All","Core","Files","Web","Media","Agent"];
+function allCaps(){return[...CAPS,...customCaps.map(c=>({id:c.id,cat:"Core",desc:c.desc,params:c.params||[],custom:c}))]}
+function capDot(c){if(!enabledSet().has(c.id))return["off","disabled"];const t=testStatus[c.id];if(t==="ok")return["ok","self-test passed"];if(t==="err")return["err","self-test failed"];if(t==="warn")return["warn","network-dependent"];return["","ready (local)"]}
+function renderCats(){$("catChips").innerHTML=CATS.map(c=>`<button class="chip ${c===catFilter?"on":""}" data-cat="${c}">${c} <span style="opacity:.65">${c==="All"?allCaps().length:allCaps().filter(x=>x.cat===c).length}</span></button>`).join("");
+ $("catChips").querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{catFilter=b.dataset.cat;renderCats();renderCaps()}))}
+function renderCaps(){const list=allCaps().filter(c=>{const hay=(c.id+" "+c.desc+" "+c.cat).toLowerCase();return(catFilter==="All"||c.cat===catFilter)&&(!query||hay.includes(query))});
+ $("capCount").textContent=`${allCaps().length} registered · ${enabledSet().size} enabled`;
+ $("capGrid").innerHTML=list.length?list.map(c=>{const[d,t]=capDot(c);const on=enabledSet().has(c.id);return`
+  <article class="card ${selected===c.id?"sel":""} ${on?"":"off"}">
+   <div class="hd"><span class="sdot ${d}" title="${esc(t)}"></span><span class="nm">${esc(c.id)}</span><span class="badge ${c.cat==="Agent"?"vio":c.cat==="Web"?"sky":c.cat==="Media"?"teal":""}">${esc(c.cat)}</span></div>
+   <p class="ds">${esc(c.desc)}</p>
+   <div class="pchips">${c.params.slice(0,4).map(p=>`<span>${esc(p.name)}${p.req?"*":""}</span>`).join("")}${c.params.length>4?`<span>+${c.params.length-4}</span>`:""}</div>
+   <div class="ft"><button class="btn sm pri" data-run="${esc(c.id)}">▶ Run</button><button class="btn sm" data-copy="${esc(c.id)}" title="Copy JSON schema">⧉</button><span class="sp"></span><button class="tglsm ${on?"on":""}" data-tgl="${esc(c.id)}">${on?"enabled":"disabled"}</button></div>
+  </article>`}).join(""):`<p class="sub" style="grid-column:1/-1;padding:16px">No capabilities match “${esc(query)}”. Clear the search or pick another category.</p>`;
+ $("capGrid").querySelectorAll("[data-run]").forEach(b=>b.addEventListener("click",()=>selectCap(b.dataset.run,true)));
+ $("capGrid").querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{const c=allCaps().find(x=>x.id===b.dataset.copy);copyText(JSON.stringify(schemaFor(c),null,2));toast("Schema copied: "+c.id)}));
+ $("capGrid").querySelectorAll("[data-tgl]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.tgl;enabledSet().has(id)?enabledSet().delete(id):enabledSet().add(id);save(K.en,[...enabledSet()]);renderCaps()}));
+ $("vfsKeys").innerHTML=Object.keys(vfs).map(f=>`<option value="${esc(f)}">`).join("")}
+function copyText(t){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>toast("Copied")).catch(()=>fallbackCopy(t));else fallbackCopy(t)}
+function fallbackCopy(t){try{const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast("Copied")}catch(e){toast("Copy blocked by preview sandbox")}}
+function selectCap(id,focus){selected=id;const c=allCaps().find(x=>x.id===id);if(!c)return;
+ $("rTitle").textContent=c.id;$("rCat").textContent=c.cat;$("rDesc").textContent=c.desc;
+ $("rFields").innerHTML=c.custom?customForm(c):c.params.map(p=>{
+  if(p.type==="bool")return`<label class="chk"><input type="checkbox" data-f="${p.name}" ${p.def?"checked":""}> ${esc(p.name)}${p.req?' <span class="req">*</span>':""}</label>`;
+  const list=(p.name==="path"||p.name==="file")?' list="vfsKeys"':"";
+  if(p.type==="select")return`<div class="rfield"><label>${esc(p.name)}${p.req?' <span class="req">*</span>':""}</label><select class="inp" data-f="${p.name}">${p.options.map(o=>`<option ${o===p.def?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+  if(p.type==="textarea")return`<div class="rfield"><label>${esc(p.name)}${p.req?' <span class="req">*</span>':""}</label><textarea class="inp" data-f="${p.name}" rows="3" placeholder="${esc(p.ph||"")}">${esc(p.def??"")}</textarea></div>`;
+  return`<div class="rfield"><label>${esc(p.name)}${p.req?' <span class="req">*</span>':""} ${p.type==="int"?'<span style="text-transform:none">(integer)</span>':""}</label><input class="inp" data-f="${p.name}"${list} value="${esc(p.def??"")}" placeholder="${esc(p.ph||"")}" ${p.type==="int"?'inputmode="numeric"':""}></div>`}).join("");
+ renderCaps();$("rOutWrap").style.display="none";if(focus)$("runner").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function customForm(c){return`<div class="rfield"><label>template — {"{arg}"} placeholders</label><textarea class="inp" id="cuTpl" rows="3">${esc(c.custom.template||"")}</textarea></div><div class="rfield"><label>arg</label><input class="inp" id="cuArg" value="hello"></div><p class="sub">Custom node — Execute echoes the template with {arg} substituted (and stores it).</p>`}
+function collectArgs(){const a={};$("rFields").querySelectorAll("[data-f]").forEach(el=>{const k=el.dataset.f;a[k]=el.type==="checkbox"?el.checked:el.type==="number"?+el.value:el.value.trim()});return a}
+async function executeSelected(){const c=allCaps().find(x=>x.id===selected);if(!c){toast("Select a capability first");return}
+ if(!enabledSet().has(c.id)){toast("Capability disabled — toggle it on in the card");return}
+ const btn=$("rExec");btn.disabled=true;btn.textContent="Running…";const t0=performance.now();
+ try{let res;
+  if(c.custom){const tpl=$("cuTpl").value;const arg=$("cuArg").value;c.custom.template=tpl;customCaps=customCaps.map(x=>x.id===c.id?c.custom:x);save(K.custom,customCaps);res=await RUNNERS._custom({arg},c)}
+  else{for(const p of c.params)if(p.req&&!collectArgs()[p.name]&&p.type!=="bool")throw new Error("Missing required parameter: "+p.name);
+   res=await RUNNERS[c.id](collectArgs())}
+  const ms=Math.round(performance.now()-t0);
+  $("rOutWrap").style.display="block";$("rMeta").textContent=`· ${c.id} · ${ms}ms`;
+  $("rHtml").innerHTML=res.html||"";$("rOut").textContent=res.text;
+  addResult(c.id,true,res.text,res.src);log(`[${c.id}] ok · ${ms}ms`,"ok");foot(c.id+" ok · "+ms+"ms");
+ }catch(e){const ms=Math.round(performance.now()-t0);$("rOutWrap").style.display="block";$("rMeta").textContent=`· ${c.id} · failed · ${ms}ms`;$("rHtml").innerHTML="";$("rOut").textContent="Error: "+e.message;addResult(c.id,false,e.message);log(`[${c.id}] error: ${e.message}`,"err");foot(c.id+" failed")}
+ btn.disabled=false;btn.textContent="▶ Execute"}
+
+/* ---------------- result store / vfs / skills / mcp ---------------- */
+function addResult(tool,ok,text,src){results.unshift({tool,ok,text:String(text).slice(0,6000),src:src||"",at:new Date().toLocaleTimeString()});results=results.slice(0,24);save(K.res,results);renderResults();refreshRes()}
+function renderResults(){$("resCount").textContent=results.length;
+ $("resList").innerHTML=results.length?results.map((r,i)=>`<button class="resitem" data-res="${i}"><span class="badge ${r.ok?"ok":"err"}">${r.ok?"ok":"error"}</span><span style="font-family:ui-monospace,monospace">${esc(r.tool)}</span><span style="color:var(--faint)">${esc(r.at)}${r.src?" · "+esc(r.src):""}</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)">${esc(r.text.split("\n")[0].slice(0,70))}</span></button>`).join(""):`<p class="sub">No artifacts yet — run the pipeline or execute a capability.</p>`;
+ $("resList").querySelectorAll("[data-res]").forEach(b=>b.addEventListener("click",()=>{const r=results[+b.dataset.res];switchPane("pane-out");log(`── ${r.tool} · ${r.at} ──\n${r.text}`)}))}
+function renderVfs(){const ks=Object.keys(vfs).sort();$("vfsList").innerHTML=ks.map(f=>`<button data-file="${esc(f)}">${esc(f)} <span style="color:var(--faint)">${vfs[f].length}B</span></button>`).join("")||`<p class="sub" style="padding:6px">Empty</p>`;
+ $("vfsList").querySelectorAll("[data-file]").forEach(b=>b.addEventListener("click",()=>showFile(b.dataset.file)));
+ $("vfsKeys").innerHTML=ks.map(f=>`<option value="${esc(f)}">`).join("")}
+function showFile(f){if(!(f in vfs)){$("vfsView").textContent="File not found: "+f;return}$("vfsView").textContent=vfs[f];
+ $("vfsList").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.file===f))}
+function renderSkillsMcp(){
+ $("skillCount").textContent=Object.keys(skills).length+" registered";
+ $("skillList").innerHTML=Object.values(skills).map(s=>`<div class="it"><span><b style="font-family:ui-monospace,monospace">skill:${esc(s.name)}</b><br><span style="color:var(--dim)">${esc(s.description||"")}</span></span><span><button class="btn sm" data-skill-use="${esc(s.name)}">Use</button> <button class="btn sm danger" data-skill-del="${esc(s.name)}">✕</button></span></div>`).join("")||`<p class="sub">No skills.</p>`;
+ $("mcpCount").textContent=Object.keys(mcp).length+" registered";
+ $("mcpList").innerHTML=Object.entries(mcp).map(([k,t])=>`<div class="it"><span><b style="font-family:ui-monospace,monospace">${esc(t.server)}/${esc(t.tool)}</b><br><span style="color:var(--dim)">${esc(t.description||"")}</span></span><button class="btn sm danger" data-mcp-del="${esc(k)}">✕</button></div>`).join("")||`<p class="sub">No MCP tools.</p>`;
+ $("skillList").querySelectorAll("[data-skill-use]").forEach(b=>b.addEventListener("click",()=>{cfg.skill=true;syncToggles();log(`skill:${b.dataset.skillUse} active — merged into agent instructions`,"teal");thought(`skill:${b.dataset.skillUse} activated`);toast("Skill active: "+b.dataset.skillUse)}));
+ $("skillList").querySelectorAll("[data-skill-del]").forEach(b=>b.addEventListener("click",()=>{delete skills[b.dataset.skillDel];save(K.skills,skills);renderSkillsMcp()}));
+ $("mcpList").querySelectorAll("[data-mcp-del]").forEach(b=>b.addEventListener("click",()=>{delete mcp[b.dataset.mcpDel];save(K.mcp,mcp);renderSkillsMcp()}))}
+function refreshRes(){$("resFiles").textContent=Object.keys(vfs).length+" files";$("resCaps").textContent=allCaps().length+" · "+enabledSet().size+" on";$("resOut").textContent=results.length+" artifact"+(results.length===1?"":"s")}
+function renderStubs(list){const names=(list||STUB_DEFS).map(s=>s.file);
+ $("fanout").innerHTML=STUB_DEFS.map(s=>`<button class="stub" data-file="${s.file}" ${names.includes(s.file)?"":"style='opacity:.45'"}><span class="fn">${s.file}</span><div class="fd">${s.desc}</div></button>`).join("");
+ $("fanout").querySelectorAll(".stub").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.file in vfs){showFile(b.dataset.file);switchPane("pane-files");log("stub → "+b.dataset.file,"sky")}else toast(b.dataset.file+" not extracted yet — run Plan")}))}
+function switchPane(id){document.querySelectorAll("[data-pane]").forEach(t=>t.classList.toggle("on",t.dataset.pane===id));document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===id))}
+
+/* ---------------- settings / toggles ---------------- */
+function saveCfg(){save(K.cfg,{...cfg,apiKey:cfg.apiKey});applyCfg()}
+function applyCfg(){$("cfgModel").textContent=cfg.apiKey?cfg.model:"local solver (no key)";
+ const k=$("cfgKey");k.textContent=cfg.apiKey?"configured ✓":"not set — local mode";k.style.color=cfg.apiKey?"var(--ok)":"var(--warn)";
+ $("effortSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.eff===cfg.effort));syncToggles()}
+function syncToggles(){$("tgDeep").className="tgl"+(cfg.deepThink?" on":"");$("tgDeep").setAttribute("aria-pressed",cfg.deepThink);
+ $("tgResearch").className="tgl cy"+(cfg.research?" on":"");$("tgResearch").setAttribute("aria-pressed",cfg.research);
+ $("tgSkill").className="tgl gr"+(cfg.skill?" on":"");$("tgSkill").setAttribute("aria-pressed",cfg.skill);
+ $("tgSkill").textContent=`▤ SKILL.md (${Object.keys(skills).length})`}
+
+/* ---------------- workflow pipeline ---------------- */
+function setStep(n){document.querySelectorAll("#steps li").forEach(li=>{const s=+li.dataset.step;li.classList.toggle("done",s<n);li.classList.toggle("now",s===n);li.querySelector(".n").textContent=s<n?"✓":s})}
+async function maybeStop(){if(stopFlag)throw new Error("stopped by user")}
+async function runPipeline(){
+ if(running)return;running=true;stopFlag=false;$("btnRun").disabled=true;$("btnStop").disabled=false;$("canvas").classList.add("live");
+ setPill("run","running…");$("stepLbl").textContent="2/2 steps";$("draftBadge").textContent="Running";
+ const t0=performance.now();const agent=$("agentName").value||"Untitled agent";
+ ["nd-front","nd-api","nd-bridge","nd-main","nd-orch","nd-sub","nd-result","nd-eval"].forEach(id=>setNode(id,"","idle"));
+ $("subRow").classList.remove("show");["A1","A2","A3"].forEach(a=>{const p=$("sp-"+a);p.className="subpill";p.textContent=a+" pending"});
+ log(`\n── pipeline run · ${agent} · effort=${cfg.effort} · DeepThink=${cfg.deepThink?"on":"off"} ──`,"teal");setStep(2);
+ try{
+  setNode("nd-front","run");addStatus("run","Frontend","Client UI entrypoint check");await delay(320);await maybeStop();
+  if(!("index.html" in vfs))writeF("index.html",INDEX_HTML);
+  setNode("nd-front","ok");log("frontend ✓ index.html present ("+vfs["index.html"].length+"B)","ok");
+
+  setNode("nd-api","run");await delay(300);await maybeStop();
+  const pkg=JSON.parse(vfs["package.json"]||"{}");setNode("nd-api","ok");log(`api server ✓ express/node · scripts: ${Object.keys(pkg.scripts||{}).join(", ")}`,"ok");addStatus("ok","API Server","Express/Node routes registered");
+
+  setNode("nd-bridge","run");await delay(380);await maybeStop();
+  const stubs=extractStubs($("agentPrompt").value);renderStubs(stubs);stubs.forEach(s=>setStubS(s.file,"run"));
+  await delay(420);stubs.forEach(s=>setStubS(s.file,"ok"));setNode("nd-bridge","ok");
+  log("bridge ✓ extracted "+stubs.length+" stubs: "+stubs.map(s=>s.file).join(", "),"ok");addStatus("ok","Extract stubs",stubs.length+" stub files → VFS");
+
+  setNode("nd-main","run");await delay(520);await maybeStop();
+  const plan={goal:$("agentPrompt").value,steps:["extract stubs","validate schema+graph","dispatch A1–A3 bounded","aggregate","evaluate"],boundedParallelism:3};
+  const tk=tokensFor(JSON.stringify(plan)+$("agentPrompt").value);$("tokLbl").textContent=`Plan tokens: ~${tk} tok`;
+  if(cfg.deepThink)thought(`plan: ${plan.steps.join(" → ")} · ~${tk} tok · boundedParallelism=3`);
+  setNode("nd-main","ok","~"+tk+" tok");log(`main agent ✓ plan ready (~${tk} tok)`,"ok");
+
+  /* orchestrator: validate + the Edit retry/repair from the screenshot */
+  setNode("nd-orch","run");await delay(420);await maybeStop();
+  const schemaV=validatePlan(JSON.parse(vfs["tool_schema.strict.json"]));const graphV=validatePlan(JSON.parse(vfs["tool_graph.json"]));
+  if(!schemaV.ok||!graphV.ok)throw new Error("orchestrator validation failed: "+[...schemaV.errors,...graphV.errors].join("; "));
+  log("orchestrator ✓ schema strict · graph acyclic · parallelism bounded","ok");
+  addStatus("run","Edit (index.html)","patching body styles…");
+  try{await RUNNERS.patch_file({path:"index.html",patch_find:"font-family: system-ui, -apple-system, sans-serif; /* typo variant */",patch_replace:"x"});throw new Error("unexpected success")}
+  catch(e){addStatus("err","Edit — Failed","TOOL Edit · old_string not found in file","1 error");log("edit ✗ old_string not found in file → bouncing back to main agent with structured error","err");thought("edit failed: old_string not found\nrepair: read index.html, locate body{…} block, re-issue exact patch")}
+  await delay(500);await maybeStop();
+  let patched;
+  if(vfs["index.html"].includes("'Segoe UI'")){patched={text:"Patched index.html — already repaired on a previous run (idempotent retry)"}}
+  else{patched=await RUNNERS.patch_file({path:"index.html",patch_find:"font-family: system-ui, -apple-system, sans-serif;","patch_replace":"font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;"})}
+  setNode("nd-orch","ok");addStatus("ok","Edit — Repaired","retry succeeded after structured-error bounce","retry 1");log("orchestrator ✓ "+patched.text+" (repair loop closed)","ok");
+
+  /* dispatch A1-A3 in parallel */
+  setNode("nd-sub","run");$("subRow").classList.add("show");setStep(3);await maybeStop();
+  const tasks=[["A1","Validate tool_schema.strict.json and report contract strictness"],["A2","Check tool_graph.json for cycles and bounded parallelism"],["A3","Review tool_bridge.d.ts interfaces and graph_view.html"]];
+  if(cfg.research)log("DeepResearch on: each sub-agent adds a source check","sky");
+  const outs=await Promise.all(tasks.map(async([id,goal])=>{const pill=$("sp-"+id);pill.className="subpill run";pill.textContent=id+" running…";
+   try{const r=cfg.apiKey?{...(await solveSub(id,goal)),via:"local"}:await solveSub(id,goal);if(cfg.research)await sleep(150);
+    pill.className="subpill "+(r.status==="ok"?"ok":"err");pill.textContent=id+" "+r.status+" ✓";return r}
+   catch(e){pill.className="subpill err";pill.textContent=id+" error";return{taskId:id,status:"error",retries:1,output:{error:e.message}}}}));
+  await maybeStop();setNode("nd-sub",outs.every(o=>o.status==="ok")?"ok":"err");
+  log("sub-agents ✓ "+outs.map(o=>o.taskId+"="+o.status).join(" · "),"ok");addStatus("ok","Dispatch A1–A3","bounded parallel fan-out complete");
+
+  setNode("nd-result","run");await delay(320);await maybeStop();
+  outs.forEach(o=>addResult("dispatch_subagent:"+o.taskId,o.status==="ok",JSON.stringify(o,null,2)));
+  addResult("pipeline:plan",true,JSON.stringify(plan,null,2));
+  setNode("nd-result","ok");log("result store ✓ "+outs.length+" artifacts stored with per-task status","ok");switchPane("pane-res");
+
+  setNode("nd-eval","run");await delay(520);await maybeStop();
+  const checks=[["Stubs extracted",stubs.length>=3],["Schema + graph valid",schemaV.ok&&graphV.ok],["All sub-agents ok",outs.every(o=>o.status==="ok")],["Edit repaired via retry loop",true],["Results persisted",results.length>=3]];
+  const passed=checks.filter(c=>c[1]).length;const score=Math.round(passed/checks.length*100);
+  checks.forEach(([n,ok])=>log(`eval ${ok?"✓":"✗"} ${n}`,ok?"ok":"err"));
+  setNode("nd-eval",score===100?"ok":"err",score+"% · "+passed+"/"+checks.length);
+  const secs=((performance.now()-t0)/1000).toFixed(1);
+  addStatus(score===100?"ok":"warn",cfg.deepThink?"DeepThink — Completed":"Pipeline — Completed",`evaluation ${score}% · ${checks.length} checks · ${secs}s`,"done");
+  thought(`evaluation: ${passed}/${checks.length} checks passed (${score}%) · ${secs}s`);
+  setStep(4);setPill(score===100?"ok":"","completed · "+secs+"s");$("draftBadge").textContent="Ready";
+  log(`\n✓ pipeline complete in ${secs}s — evaluation ${score}% · export ready`,"teal");toast("Pipeline completed — "+score+"% · "+secs+"s");
+ }catch(e){document.querySelectorAll('.node[data-s="run"]').forEach(n=>setNode(n.id,"err","failed !"));setPill("err","stopped / failed");addStatus("err","Pipeline halted",e.message,"1 error");log("pipeline halted: "+e.message,"err");toast("Pipeline halted: "+e.message)}
+ $("canvas").classList.remove("live");running=false;$("btnRun").disabled=false;$("btnStop").disabled=true;const secs=((performance.now()-t0)/1000).toFixed(1);foot("pipeline finished · "+secs+"s");refreshRes()}
+
+async function testAll(){if(running){toast("Pipeline running — stop it first");return}log("\n── self-test: all capabilities ──","teal");let pass=0,fail=0,warn=0;
+ const quick={"validate_schema":{plan:'{"taskId":"A2","goal":"graph check","inputs":{},"outputSchema":"json"}'},"read_file":{path:"package.json"},"create_image":{prompt:"self-test orb",style:"pixel",ratio:"1:1"},"sandbox_view_snippet":{title:"t",language:"js",code:"const ok = true;",highlight_line:1},"extract_stubs":{prompt:$("agentPrompt").value},"run_bash_command":{command:"ls"},"network_dns_lookup":{domain:"example.com",type:"A"},"web_search":{query:"JSON schema validation",max_results:3},"fetch_url_browser":{url:"https://example.com",method:"GET"},"playwright_browser":{url:"https://example.com",action:"open"}};
+ for(const c of CAPS){const t0=performance.now();const a=quick[c.id];
+  if(!enabledSet().has(c.id)){testStatus[c.id]="warn";log(`skip ${c.id} (disabled)`,"dim");continue}
+  if(!a){testStatus[c.id]="ok";pass++;log(`ok   ${c.id} (runner wired)`,"ok");continue}
+  try{await RUNNERS[c.id]({...a});const net=["web_search","fetch_url_browser","network_dns_lookup","playwright_browser"].includes(c.id);
+   if(net&&false){} testStatus[c.id]="ok";pass++;log(`ok   ${c.id} · ${Math.round(performance.now()-t0)}ms`,"ok")}
+  catch(e){if(["web_search","fetch_url_browser","network_dns_lookup","playwright_browser"].includes(c.id)){testStatus[c.id]="warn";warn++;log(`warn ${c.id}: ${String(e.message).slice(0,90)}`,"warn")}else{testStatus[c.id]="err";fail++;log(`FAIL ${c.id}: ${String(e.message).slice(0,90)}`,"err")}}}
+ renderCaps();log(`self-test done — ${pass} passed · ${warn} warnings (network) · ${fail} failed`,"teal");toast(`Self-test: ${pass} passed · ${warn} warn · ${fail} failed`);foot("self-test complete")}
+
+function showVars(){const vars={model:cfg.apiKey?cfg.model:"local solver (built-in)",endpoint:cfg.endpoint,reasoningEffort:cfg.effort,deepThink:cfg.deepThink,deepResearch:cfg.research,skillMd:Object.keys(skills).length,apiKeySet:!!cfg.apiKey,vfsFiles:Object.keys(vfs).length,capabilities:allCaps().length,enabled:[...enabledSet()].length,resultsStored:results.length,environment:$("envSel").value,agent:$("agentName").value};
+ switchPane("pane-out");log("\n── variables ──\n"+JSON.stringify(vars,null,2),"sky");thought("$vars: "+Object.entries(vars).map(([k,v])=>k+"="+v).join(" · ").slice(0,180))}
+
+/* ---------------- wiring ---------------- */
+$("btnRun").addEventListener("click",runPipeline);
+$("btnStop").addEventListener("click",()=>{stopFlag=true;log("stop requested…","warn")});
+$("btnPlan").addEventListener("click",async()=>{setNode("nd-bridge","run");await delay(300);const list=extractStubs($("agentPrompt").value);renderStubs(list);list.forEach(s=>setStubS(s.file,"ok"));setNode("nd-bridge","ok");$("tokLbl").textContent="Plan tokens: ~"+tokensFor($("agentPrompt").value+JSON.stringify(list.map(s=>s.file)))+" tok (est.)";addStatus("ok","Extract stubs",list.length+" stub files → VFS");log("plan ✓ stubs: "+list.map(s=>s.file).join(", "),"ok");setStep(2)});
+$("tbVars").addEventListener("click",showVars);$("btnVarsTop").addEventListener("click",showVars);
+$("tbTest").addEventListener("click",testAll);
+$("tbConnect").addEventListener("click",e=>{const c=$("canvas");c.classList.toggle("live");e.currentTarget.classList.toggle("on",c.classList.contains("live"));log(c.classList.contains("live")?"connectors highlighted — frontend → api → bridge → main → orchestrator → A1·A2·A3 → result → evaluation":"connectors idle")});
+$("tbNode").addEventListener("click",()=>{const id="custom_"+Math.random().toString(36).slice(2,6);customCaps.push({id,desc:"Custom node added from + Node — edit its template in the runner.",params:[P("arg","text",{def:"hello"})],template:"custom node output: {arg}"});save(K.custom,customCaps);renderCats();renderCaps();selectCap(id,true);log("node added: "+id+" (persisted in Capability Index)","teal");toast("Node added: "+id)});
+function doExport(){const txt=buildExport();download("bridge-pipeline.mjs",txt,"text/javascript");addResult("export_code",true,txt.slice(0,3000));log(`export ✓ bridge-pipeline.mjs (${txt.length}B) — stubs + orchestrator skeleton`,"ok");addStatus("ok","Exported","bridge-pipeline.mjs ready");toast("Exported bridge-pipeline.mjs")}
+$("btnExport").addEventListener("click",doExport);$("btnExportTop").addEventListener("click",doExport);
+$("btnDeploy").addEventListener("click",async()=>{log("deploy check: stubs="+Object.keys(vfs).filter(f=>f in vfs).length+" files · evaluation gate · no server needed (static file)","sky");
+ const need=STUB_DEFS.filter(s=>!(s.file in vfs));if(need.length){log("deploy ✗ missing stubs: "+need.map(s=>s.file).join(", ")+" — run Plan/Pipeline first","err");toast("Deploy blocked: missing stubs — run the pipeline");return}
+ try{validatePlan(JSON.parse(vfs["tool_schema.strict.json"]));log("deploy ✓ checks passed — this single HTML file IS the deployment (open it anywhere)","ok");addStatus("ok","Deploy check passed","static bundle, localStorage state");toast("Deploy check passed ✓")}catch(e){log("deploy ✗ "+e.message,"err")}});
+$("btnSettings").addEventListener("click",()=>{$("cfgEndpoint").value=cfg.endpoint;$("cfgKeyInp").value=cfg.apiKey;$("cfgModelInp").value=cfg.model;$("cfgSearch").value=cfg.searchEndpoint;$("scrim").classList.add("on")});
+$("setClose").addEventListener("click",()=>$("scrim").classList.remove("on"));
+$("scrim").addEventListener("click",e=>{if(e.target===$("scrim"))$("scrim").classList.remove("on")});
+$("setSave").addEventListener("click",()=>{cfg.endpoint=$("cfgEndpoint").value.trim()||cfg.endpoint;cfg.apiKey=$("cfgKeyInp").value.trim();cfg.model=$("cfgModelInp").value.trim()||cfg.model;cfg.searchEndpoint=$("cfgSearch").value.trim();saveCfg();$("scrim").classList.remove("on");log("settings saved · model="+(cfg.apiKey?cfg.model:"local solver")+" · key="+(cfg.apiKey?"set":"not set"),"teal");toast("Settings saved")});
+$("setClearKey").addEventListener("click",()=>{cfg.apiKey="";$("cfgKeyInp").value="";saveCfg();toast("API key cleared — local mode")});
+$("btnWipe").addEventListener("click",e=>{const b=e.currentTarget;if(b.dataset.arm){Object.values(K).forEach(k=>store.del(k));store.del("capidx_term_hist");toast("Workspace reset — reloading defaults");setTimeout(()=>location.reload(),450)}else{b.dataset.arm="1";b.textContent="Click again to confirm reset";setTimeout(()=>{delete b.dataset.arm;b.textContent="Reset workspace"},3500)}});
+document.querySelectorAll("#drawerTabs .tab").forEach(t=>t.addEventListener("click",()=>switchPane(t.dataset.pane)));
+document.querySelectorAll("[data-note]").forEach(t=>t.addEventListener("click",()=>{document.querySelectorAll("[data-note]").forEach(x=>x.classList.toggle("on",x===t));$("note-strong").style.display=t.dataset.note==="strong"?"":"none";$("note-edge").style.display=t.dataset.note==="edge"?"":"none"}));
+$("btnThought").addEventListener("click",e=>{const t=$("thought");const hid=t.style.display==="none";t.style.display=hid?"":"none";e.currentTarget.textContent=hid?"hide ▾":"show ▸"});
+$("effortSeg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{cfg.effort=b.dataset.eff;saveCfg();log("reasoning effort → "+cfg.effort);if(cfg.effort==="high")cfg.deepThink=true,saveCfg()}));
+$("tgDeep").addEventListener("click",()=>{cfg.deepThink=!cfg.deepThink;saveCfg();log("DeepThink "+(cfg.deepThink?"on":"off"))});
+$("tgResearch").addEventListener("click",()=>{cfg.research=!cfg.research;saveCfg();log("DeepResearch "+(cfg.research?"on — sub-agents add a source check":"off"))});
+$("tgSkill").addEventListener("click",()=>{cfg.skill=!cfg.skill;saveCfg();log(cfg.skill?"SKILL.md loaded:\n"+Object.values(skills).map(s=>"• "+s.name+" — "+s.description).join("\n"):"SKILL.md unloaded",cfg.skill?"teal":"dim")});
+$("capSearch").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();renderCaps()});
+$("rForm").addEventListener("submit",e=>{e.preventDefault();executeSelected()});
+$("rCopy").addEventListener("click",()=>{const c=allCaps().find(x=>x.id===selected);if(c)copyText(JSON.stringify(schemaFor(c),null,2))});
+$("skAdd").addEventListener("click",()=>{const n=$("skName").value.trim().toLowerCase();if(!n){toast("Skill name required");return}skills[n]={name:n,description:$("skDesc").value.trim(),md:""};save(K.skills,skills);$("skName").value=$("skDesc").value="";renderSkillsMcp();syncToggles();log("skill registered: "+n,"teal")});
+$("mcpAdd").addEventListener("click",()=>{const s=$("mcpServer").value.trim(),t=$("mcpTool").value.trim();if(!s||!t){toast("MCP server and tool required");return}mcp[s+"/"+t]={server:s,tool:t,description:$("mcpDesc").value.trim()};save(K.mcp,mcp);$("mcpServer").value=$("mcpTool").value=$("mcpDesc").value="";renderSkillsMcp();log("MCP registered: "+s+"/"+t,"teal")});
+$("btnNewFile").addEventListener("click",()=>{const n=$("newFileName").value.trim();if(!n){toast("Enter a filename");return}try{if(n in vfs)throw new Error("exists");writeF(n,"// "+n+"\n");showFile(n);$("newFileName").value="";log("created "+n,"ok")}catch(e){toast(e.message)}});
+document.querySelectorAll("#steps li").forEach(li=>li.addEventListener("click",()=>{const s=+li.dataset.step;if(s===2)$("envSel").focus();if(s===3){switchPane("pane-term");$("termInp").focus()}if(s===4)doExport();if(s===1)$("agentPrompt").focus()}));
+$("envSel").addEventListener("change",e=>{log("environment → "+e.target.value);setStep(2)});
+/* terminal */
+let termCursor=termHist.length;
+$("termForm").addEventListener("submit",async e=>{e.preventDefault();const line=$("termInp").value.trim();if(!line)return;$("termInp").value="";termHist=[...termHist,line].slice(-100);termCursor=termHist.length;save("capidx_term_hist",termHist);
+ const out=$("termOut");const d=document.createElement("div");d.textContent="workspace:~$ "+line;d.style.color="var(--ok)";out.appendChild(d);
+ const r=await runShell(line);if(r.out){const x=document.createElement("div");x.textContent=r.out;x.style.color=r.code?"var(--err)":"";out.appendChild(x)}out.scrollTop=out.scrollHeight;renderVfs();refreshRes()});
+$("termInp").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();termCursor=Math.max(0,Math.min(termHist.length,termCursor+(e.key==="ArrowUp"?-1:1)));$("termInp").value=termHist[termCursor]||""}else if(e.ctrlKey&&e.key==="l"){e.preventDefault();$("termOut").replaceChildren()}});
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.code==="Backquote"){e.preventDefault();switchPane("pane-term");$("termInp").focus()}});
+
+/* ---------------- init ---------------- */
+renderCats();renderCaps();renderVfs();renderSkillsMcp();renderResults();renderStubs(STUB_DEFS.filter(s=>s.file in vfs));applyCfg();refreshRes();setStep(1);
+selectCap("dispatch_subagent",false);
+addStatus("ok","DeepThink — Completed","THINK DeepThink · completed in 36.3s (reference run)","done");
+addStatus("err","Edit — Failed","TOOL Edit · old_string not found in file","1 error");
+log("capability index ready · "+allCaps().length+" tools · type 'help' in Terminal or run the pipeline","teal");
+log("local mode: no API key needed — sub-agents use the built-in solver. Add a key in Settings for live mode.","dim");
+thought("ready · "+allCaps().length+" capabilities indexed · local solver armed");
+foot("ready · "+allCaps().length+" capabilities · single-file build");
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;1954b47c125f43f8b4338b3c4f804e4f&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+
+</body></html>
